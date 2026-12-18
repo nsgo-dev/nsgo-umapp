@@ -1342,7 +1342,11 @@ func TestDeleteWarnsOfCloudflare(t *testing.T) {
 	}
 	tt.RightClick("window-site-menu-a")
 	tt.Press("role:menuitem Delete website")
-	tt.WaitUntil(5*time.Second, func() bool { return !a.deleting && a.site("a") == nil })
+	// The warning's alert may show after Press's step, which OnAlert answers at its end, so take it from those still shown.
+	tt.WaitUntil(5*time.Second, func() bool { return !a.deleting && a.site("a") == nil && len(shown)+len(tt.Alerts()) == 2 })
+	for _, c := range tt.Alerts() {
+		shown = append(shown, c.Title+" | "+c.Message)
+	}
 	if len(shown) != 2 || !strings.Contains(shown[1], "Acme Docs is deleted, but not all of it on Cloudflare") || !strings.Contains(shown[1], "Authentication error") {
 		t.Errorf("alerts %q", shown)
 	}
