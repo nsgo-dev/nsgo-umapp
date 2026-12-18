@@ -4,9 +4,10 @@ Umapp is a native menu bar app, and an iPhone app, that shows the websites of an
 
 ## Principles
 
-- Keep each app under `apps/`: the Go code, `nsgo.yaml` and runtime payload of the Umapp app in `apps/umapp`; run Go and NSGo commands there. The server lives in `apps/server`; install its packages at the root, which holds the Bun workspaces, and run its scripts there. The website lives in `apps/website` and uses Bun on its own, outside the workspaces.
+- Keep each app under `apps/`. Run Go and NSGo commands in `apps/umapp`.
+- Install the server's packages and run its scripts at the root, which holds the Bun workspaces; `apps/website` uses Bun on its own, outside them.
 - `apps/umapp/go.mod` pins NSGo to a commit of its `main`; update it with `go get github.com/nsgo-dev/nsgo@main`, and change NSGo itself in its own repository.
-- Keep documentation at the repository root.
+- Keep documentation at the repository root, and README translations under `docs/readme/`.
 - Use NSGo's `ui` components and its default theme; build reusable UI in NSGo rather than here.
 - Pad every side of a bar, page or row alike: `gutter` for bars and pages, `inset` for rows.
 - Keep the server's API in Umami's form for what the app reads, so the app talks to Umami and the server alike.
@@ -27,8 +28,11 @@ Build and test each app from its directory, following [Development](README.md#de
 
 - Update a document only when a fact its reader needs changes.
 - Avoid secondary labels and descriptions that restate a heading or value; let the layout explain.
-- Keep each document within its budget and written for its reader.
-- Record completed user-visible outcomes as one-clause `Unreleased` bullets in [CHANGELOG.md](CHANGELOG.md) with references such as `(#12 by @alice)`, ordered by type and merging related ones.
+- Write only what code and comments cannot show: purpose, boundaries and reasons.
+- Keep each document within its budget and written for its reader; check its size after editing it.
+- Record completed user-visible outcomes as one-sentence bullets (≤120 characters) with references such as `(#12 by @alice)` in a fragment under [changelog.d/](changelog.d/README.md), never directly in `CHANGELOG.md`; merge related work into one fragment.
+- At release, rewrite `CHANGELOG.md` from the fragments as one release section and delete them.
+- Track planned work in GitHub Issues, not roadmap files.
 - Repair a document you touch instead of appending to it.
-- Keep `README.md` and `README.zh-CN.md` equivalent; everything else, including code comments, is English.
+- Keep `README.md` and `docs/readme/README.zh-CN.md` equivalent; everything else, including code comments, is English.
 - Keep documentation on the code branch and reconcile it during merges.

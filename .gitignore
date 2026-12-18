@@ -3,3 +3,6 @@ dist/
 .DS_Store
 .wrangler/
 node_modules/
+._*
+Thumbs.db
+desktop.ini

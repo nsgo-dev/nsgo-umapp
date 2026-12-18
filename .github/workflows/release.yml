@@ -1,6 +1,6 @@
 name: Release
 
-# Publishes a GitHub release when a version tag is pushed. A maintainer sets apps/umapp/nsgo.yaml's version, turns CHANGELOG.md's `## [Unreleased]` into `## [X.Y.Z] - YYYY-MM-DD` above a fresh `## [Unreleased]`, merges that to main, then pushes the tag vX.Y.Z on main's commit. This workflow refuses a tag that is not on main, does not match apps/umapp/nsgo.yaml or has no changelog section, builds the macOS app against the NSGo commit apps/umapp/go.mod pins, signs the installers with the NSGO_UPDATES_KEY secret for the appcasts, and publishes the section as the release's notes.
+# Publishes a GitHub release when a version tag is pushed. A maintainer sets apps/umapp/nsgo.yaml's version, rewrites CHANGELOG.md as `## [X.Y.Z] - YYYY-MM-DD` from the changelog.d/ fragments and deletes them, merges that to main, then pushes the tag vX.Y.Z on main's commit. This workflow refuses a tag that is not on main, does not match apps/umapp/nsgo.yaml, leaves fragments in changelog.d/ or has no changelog section, builds the macOS app against the NSGo commit apps/umapp/go.mod pins, signs the installers with the NSGO_UPDATES_KEY secret for the appcasts, and publishes the section as the release's notes.
 #
 # Assets upload one at a time: the install scripts of the systems the release has installers for, each installer followed by its checksum, then the appcasts the apps check for updates. The release page lists them by name whatever the order.
 
@@ -43,6 +43,11 @@ jobs:
           declared=$(sed -n 's/^version:[[:space:]]*//p' apps/umapp/nsgo.yaml | tr -d "\"'[:space:]")
           if [ "$declared" != "$version" ]; then
             echo "::error::apps/umapp/nsgo.yaml's version is $declared, not $version. Set it on main before tagging."
+            exit 1
+          fi
+          left=$(find changelog.d -maxdepth 1 -type f -name '*.md' ! -name README.md -exec basename {} \; | tr '\n' ' ')
+          if [ -n "$left" ]; then
+            echo "::error::changelog.d still has $left. Collect them into CHANGELOG.md before tagging."
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
