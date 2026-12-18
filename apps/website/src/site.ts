@@ -8,17 +8,17 @@ export const langs: Lang[] = ['en', 'zh'];
 
 export const langTag = (lang: Lang): string => (lang === 'zh' ? 'zh-CN' : 'en');
 
-const repo = 'https://github.com/oneo-me/nsgo-umapp';
+const repo = 'https://github.com/nsgo-dev/nsgo-umapp';
 
 export const site = {
   name: 'Umapp',
   repo,
   readme: `${repo}#readme`,
-  readmeZh: `${repo}/blob/main/README.zh-CN.md`,
+  readmeZh: `${repo}/blob/main/docs/readme/README.zh-CN.md`,
   development: `${repo}#development`,
-  developmentZh: `${repo}/blob/main/README.zh-CN.md#开发`,
+  developmentZh: `${repo}/blob/main/docs/readme/README.zh-CN.md#开发`,
   server: `${repo}#server`,
-  serverZh: `${repo}/blob/main/README.zh-CN.md#服务端`,
+  serverZh: `${repo}/blob/main/docs/readme/README.zh-CN.md#服务端`,
   releases: `${repo}/releases/latest`,
   changelog: `${repo}/blob/main/CHANGELOG.md`,
   license: `${repo}/blob/main/LICENSE`,
