@@ -18,7 +18,7 @@ interface Props {
 const { lang, title, description, noindex = false, zhRedirect } = Astro.props;
 const copy = copies[lang];
 const tag = langTag(lang);
-const origin = Astro.site ?? new URL('https://oneo-me.github.io');
+const origin = Astro.site ?? new URL('https://nsgo-dev.github.io');
 const canonical = new URL(Astro.url.pathname, origin);
 const enUrl = new URL(pagePath('en'), origin);
 const zhUrl = new URL(pagePath('zh'), origin);
