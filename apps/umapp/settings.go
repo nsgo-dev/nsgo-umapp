@@ -39,12 +39,12 @@ func (a *app) pageHeader(cx *core.Scope, text string) core.Node {
 	title.Role = core.RoleHeader
 	title.Style = title.Style.Merge(core.Style{FlexGrow: 1, TextAlign: core.TextAlignCenter})
 	return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 4,
-		Padding: core.All(gutter), Borders: core.Edges{Bottom: 1}, FlexShrink: 0},
+		Padding: core.All(gutter), Borders: core.Edges{Bottom: 1}, FlexShrink: core.NoShrink},
 		StyleFunc: func() core.Style { return core.Style{BorderColor: colors.Line()} },
 		Children: []core.Node{
 			ui.IconButton{Icon: lucide.ChevronLeft, Label: tr.Websites(), TestID: "back", OnPress: a.back},
 			title,
-			core.View{Style: core.Style{Width: core.Pt(28), Height: core.Pt(28), FlexShrink: 0}},
+			core.View{Style: core.Style{Width: core.Pt(28), Height: core.Pt(28), FlexShrink: core.NoShrink}},
 		}}
 }
 

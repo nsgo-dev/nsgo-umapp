@@ -6,7 +6,7 @@ Umapp is a native menu bar app, and an iPhone app, that shows the websites of an
 
 - Keep each app under `apps/`. Run Go and NSGo commands in `apps/umapp`.
 - Install the server's packages and run its scripts at the root, which holds the Bun workspaces; `apps/website` uses Bun on its own, outside them.
-- `apps/umapp/go.mod` pins NSGo to a commit of its `main`; update it with `go get github.com/nsgo-dev/nsgo@main`, and change NSGo itself in its own repository.
+- `apps/umapp/go.mod` pins a released NSGo version; update it with `go get github.com/nsgo-dev/nsgo@vX.Y.Z` and `go mod tidy`, and change NSGo itself in its own repository.
 - Keep documentation at the repository root, and README translations under `docs/readme/`.
 - Use NSGo's `ui` components and its default theme; build reusable UI in NSGo rather than here.
 - Pad every side of a bar, page or row alike: `gutter` for bars and pages, `inset` for rows.

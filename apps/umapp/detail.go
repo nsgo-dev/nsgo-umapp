@@ -42,7 +42,7 @@ func (a *app) detailView(cx *core.Scope, s *site, wide bool) core.Node {
 	name := oneLine(ui.Text(s.Name, 17, ui.Semibold, colors.Text))
 	name.Role = core.RoleHeader
 	heading := row(8, name, a.liveBadge(cx, s.active, true))
-	heading.Style.FlexShrink = 1
+	heading.Style.FlexShrink = core.Shrink(1)
 	title := []core.Node{favicon(cx, s.Domain, 28), heading, ui.Spacer{}}
 	if !wide {
 		title = append([]core.Node{ui.IconButton{Icon: lucide.ChevronLeft, Label: tr.Websites(), TestID: "back", OnPress: a.back}}, title...)
@@ -412,7 +412,7 @@ func favicon(cx *core.Scope, domain string, size core.Points) core.Node {
 	box := core.Style{Width: core.Pt(size), Height: core.Pt(size)}
 	image := box
 	image.Position, image.Top, image.Left = core.Absolute, core.Pt(0), core.Pt(0)
-	return core.View{Style: core.Style{Width: core.Pt(size), Height: core.Pt(size), FlexShrink: 0,
+	return core.View{Style: core.Style{Width: core.Pt(size), Height: core.Pt(size), FlexShrink: core.NoShrink,
 		AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
 		Children: []core.Node{
 			core.Show{When: func() bool { return shown.Get() != faviconLoaded },
@@ -462,7 +462,7 @@ func faviconHost(domain string) string {
 // flag is a country's flag by its ISO code, or the room of one where the
 // code is unknown.
 func flag(code string) core.Node {
-	box := core.Style{Width: core.Pt(16), Height: core.Pt(12), FlexShrink: 0, CornerRadius: 2, Overflow: core.Hidden}
+	box := core.Style{Width: core.Pt(16), Height: core.Pt(12), FlexShrink: core.NoShrink, CornerRadius: 2, Overflow: core.Hidden}
 	if len(code) != 2 {
 		return core.View{Style: box}
 	}

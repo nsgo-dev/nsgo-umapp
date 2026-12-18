@@ -45,7 +45,7 @@ func column(gap core.Points, children ...core.Node) core.View {
 
 func oneLine(t core.Text) core.Text {
 	t.MaxLines = 1
-	t.Style = t.Style.Merge(core.Style{FlexShrink: 1, MinWidth: core.Pt(0)})
+	t.Style = t.Style.Merge(core.Style{FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)})
 	return t
 }
 
