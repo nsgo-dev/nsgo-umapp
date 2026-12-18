@@ -46,7 +46,7 @@ func (a *app) windowBar(cx *core.Scope) core.Node {
 		StyleFunc: func() core.Style {
 			safe := core.Insets(cx)
 			bar := desktop.TitleBar(cx)
-			return core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 4, FlexShrink: 0,
+			return core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 4, FlexShrink: core.NoShrink,
 				Height:  core.Pt(ui.ShellHeaderHeight(cx) + safe.Top),
 				Padding: core.Edges{Top: safe.Top, Left: gutter + bar.Left + safe.Left, Right: gutter + bar.Right + safe.Right}}
 		},
@@ -64,7 +64,7 @@ func (a *app) windowCard(cx *core.Scope) core.Node {
 	content := core.View{Style: ui.FillRest.Merge(core.Style{Direction: core.Row, CornerRadius: cardRadius, Overflow: core.Hidden}),
 		Children: []core.Node{
 			a.region(a.sidebarKey, a.windowSidebar),
-			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)},
+			core.View{Style: core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)},
 				Children: []core.Node{a.region(a.pageKey, a.windowContent)}},
 		}}
 	return core.View{TestID: "window-card", Style: ui.FillRest.Merge(core.Style{CornerRadius: cardRadius,
@@ -103,7 +103,7 @@ func (a *app) windowSidebar(cx *core.Scope) core.Node {
 		list = ui.ScrollView{Style: ui.FillRest, TestID: "window-sites", EdgeColor: edgeColor(cx),
 			ContentStyle: core.Style{Gap: 1, Padding: core.All(gutter - inset)}, Children: rows}
 	}
-	return core.View{Style: core.Style{Width: core.Pt(sidebarWidth), MinWidth: core.Pt(sidebarWidth), FlexShrink: 0, Borders: core.Edges{Right: 1}},
+	return core.View{Style: core.Style{Width: core.Pt(sidebarWidth), MinWidth: core.Pt(sidebarWidth), FlexShrink: core.NoShrink, Borders: core.Edges{Right: 1}},
 		StyleFunc: func() core.Style { return core.Style{BorderColor: colors.Line()} },
 		Children:  []core.Node{list}}
 }
@@ -111,7 +111,7 @@ func (a *app) windowSidebar(cx *core.Scope) core.Node {
 func (a *app) sidebarSite(cx *core.Scope, s *site) core.Node {
 	id := s.ID
 	row := a.siteRow(cx, s, "window-site-"+id, func() bool { return a.page == pageSite && a.open == id })
-	row.Style = row.Style.Merge(core.Style{FlexShrink: 0, MinWidth: core.Pt(0), Cursor: core.CursorDefault})
+	row.Style = row.Style.Merge(core.Style{FlexShrink: core.NoShrink, MinWidth: core.Pt(0), Cursor: core.CursorDefault})
 	return ui.ContextMenu{Trigger: row, Children: a.siteMenu(cx, s), TestID: "window-site-menu-" + id}
 }
 

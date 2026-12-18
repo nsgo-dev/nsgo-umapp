@@ -130,7 +130,7 @@ func (a *app) header(cx *core.Scope) core.Node {
 func bar(cx *core.Scope, children ...core.Node) core.Node {
 	colors := ui.ColorsOf(cx)
 	return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 4,
-		Padding: core.All(gutter), Borders: core.Edges{Bottom: 1}, FlexShrink: 0},
+		Padding: core.All(gutter), Borders: core.Edges{Bottom: 1}, FlexShrink: core.NoShrink},
 		StyleFunc: func() core.Style { return core.Style{BorderColor: colors.Line()} },
 		Children:  children}
 }
@@ -273,7 +273,7 @@ func (a *app) listHeading(cx *core.Scope) core.Node {
 	metrics := column(1, ui.Text(tr.Visitors()+" / "+tr.Views(), 11, ui.Medium, colors.Faint))
 	metrics.Style = metrics.Style.Merge(core.Style{Width: core.Pt(countWidth), AlignItems: core.AlignEnd})
 	return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 2,
-		Padding: core.All(inset), FlexShrink: 0},
+		Padding: core.All(inset), FlexShrink: core.NoShrink},
 		Children: []core.Node{
 			ui.Text(tr.Websites(), 11, ui.Medium, colors.Faint),
 			a.orderMenu(cx),
@@ -332,7 +332,7 @@ func (a *app) siteRow(cx *core.Scope, s *site, testID string, selected func() bo
 	if s.Domain != "" {
 		left.Children = append(left.Children, caption(cx, s.Domain))
 	}
-	left.Style = left.Style.Merge(core.Style{FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)})
+	left.Style = left.Style.Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)})
 	var spark core.Node
 	switch {
 	case !s.loaded:
@@ -343,9 +343,9 @@ func (a *app) siteRow(cx *core.Scope, s *site, testID string, selected func() bo
 		spark = a.sparkline(cx, s.visitors, 20, 56, false)
 	}
 	right := column(1, a.siteCount(cx, s)...)
-	right.Style = right.Style.Merge(core.Style{Width: core.Pt(countWidth), AlignItems: core.AlignEnd, FlexShrink: 0})
+	right.Style = right.Style.Merge(core.Style{Width: core.Pt(countWidth), AlignItems: core.AlignEnd, FlexShrink: core.NoShrink})
 	lead := core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 10,
-		FlexGrow: 1, FlexShrink: 1, MinWidth: core.Pt(0)},
+		FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)},
 		Children: []core.Node{favicon(cx, s.Domain, 20), left}}
 	return base.Button{
 		Label: name, TestID: testID, Selected: selected,
@@ -421,7 +421,7 @@ func (a *app) summary(cx *core.Scope) core.Node {
 	} else {
 		figure = ui.SkeletonBlock{Width: core.Pt(96), Height: core.Pt(26), Style: core.Style{Margin: core.Edges{Top: 6, Bottom: 4}}}
 	}
-	return core.View{Style: core.Style{Padding: core.All(inset), Gap: 2, FlexShrink: 0},
+	return core.View{Style: core.Style{Padding: core.All(inset), Gap: 2, FlexShrink: core.NoShrink},
 		Children: []core.Node{
 			row(6, ui.Text(tr.Visitors()+" / "+tr.Views(), 12, ui.Medium, colors.Muted), ui.Spacer{}, a.liveBadge(cx, active, true)),
 			figure,

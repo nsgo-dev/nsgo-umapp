@@ -5,6 +5,9 @@ package locales
 import (
 	"github.com/nsgo-dev/nsgo/core"
 	"github.com/nsgo-dev/nsgo/i18n"
+	"maps"
+	"sync"
+	"sync/atomic"
 )
 
 // Source is the language the messages are written in.
@@ -24,24 +27,37 @@ func init() {
 type Messages struct {
 	lang, hc string
 	mark     bool
+	overlay  *i18n.Overlay
 }
 
 // In returns the messages in the catalog's language that suits locale
 // best, as zh-Hant suits zh-TW, else in the source language.
 func In(locale string) Messages { return Messages{lang: Catalog.Match(locale)} }
 
-// For returns the messages in the language the app shows under cx
-// (i18n.Language), their times as the user reads them; a binding that
-// says them follows both as they change.
-func For(cx *core.Scope) Messages {
-	msgs := In(i18n.Language(cx))
-	msgs.hc = cx.Env().LocaleSettings().HourCycle
+// In returns the messages in the catalog's language that suits locale
+// best, keeping msgs's surface overrides and hour cycle.
+func (msgs Messages) In(locale string) Messages {
+	msgs.lang = Catalog.MatchOverlay(msgs.overlay, locale)
 	return msgs
 }
 
+// For returns the messages in the language the app shows under cx
+// (i18n.Language), their times as the user reads them; a binding that
+// says them follows both as they change.
+//
+//go:noinline
+func For(cx *core.Scope) Messages {
+	overlay := Catalog.Overlay(cx)
+	return Messages{
+		lang:    Catalog.MatchFor(cx, i18n.Language(cx)),
+		hc:      cx.Env().LocaleSettings().HourCycle,
+		overlay: overlay,
+	}
+}
+
 // Parameters names the parameters of each message that has some, by
-// its method, for the TSX declarations of the messages
-// (tsx.RegisterMessages).
+// its method, for code that calls the messages by name, such as a
+// binding that declares them to another language.
 var Parameters = map[string][]string{
 	"VersionLabel":       {"Version"},
 	"Online":             {"Count"},
@@ -67,7 +83,9 @@ type Translation struct {
 	DeletedWithWarning func(Name string) string
 }
 
-var supplied = map[string]Translation{}
+var supplyMu sync.Mutex
+
+var supplied atomic.Pointer[map[string]Translation]
 
 // The indexes of the messages without arguments in the tables.
 const (
@@ -282,417 +300,27 @@ var keyOfText = [numTexts]string{
 }
 
 // textsEn are the messages without arguments in en.
-var textsEn = i18n.NewTexts(""+
-	"Umapp"+
-	"Umapp"+
-	"Connect to Umami"+
-	"Your websites and their visitors at a glance. Create an API key in Umami under Settings → API keys, and paste it here."+
-	"Settings"+
-	"Account"+
-	"Accounts"+
-	"Add Account"+
-	"API endpoint"+
-	"Umami Cloud's, or your own server's address."+
-	"API key"+
-	"Connect"+
-	"Save"+
-	"Checking the key…"+
-	"Disconnect"+
-	"General"+
-	"Language"+
-	"System"+
-	"Check for Updates…"+
-	"Open at login"+
-	"Visitors online"+
-	"Show by the menu bar icon how many people are on your websites now."+
-	"Share usage statistics"+
-	"Send Umapp anonymous counts of the pages you open, never your websites or key."+
-	"Websites"+
-	"Order"+
-	"Quit"+
-	"Paste an API key."+
-	"Visitors"+
-	"by visitors"+
-	"by views"+
-	"by name"+
-	"Most Visitors First"+
-	"Most Views First"+
-	"By Name"+
-	"Views"+
-	"Couldn't load your websites"+
-	"Try again"+
-	"No websites yet"+
-	"Add a website and embed its tracking code: its visitors show up here."+
-	"24H"+
-	"7D"+
-	"30D"+
-	"90D"+
-	"Refresh"+
-	"Settings"+
-	"Open in Umami"+
-	"Open website"+
-	"Visits"+
-	"Views per visit"+
-	"Bounce rate"+
-	"Visit duration"+
-	"Pages"+
-	"Referrers"+
-	"Countries"+
-	"All"+
-	"Nothing in this range"+
-	"Visitors and views by hour"+
-	"Visitors and views by day"+
-	"visitor"+
-	"visitors"+
-	"view"+
-	"views"+
-	"new"+
-	"—"+
-	"Add website"+
-	"Name"+
-	"Domain"+
-	"Add"+
-	"Adding…"+
-	"Tracking code"+
-	"Paste it into the <head> of every page of the website."+
-	"Copy"+
-	"Copied"+
-	"Next comes the tracking code to put on the website."+
-	"On Cloudflare"+
-	"Counted from the moment it's added, with nothing to put on the website."+
-	"Run bun run deploy with a Cloudflare token to add the websites of your Cloudflare accounts here."+
-	"Another website"+
-	"Loading…"+
-	"Website settings"+
-	"Saving…"+
-	"Installation"+
-	"Receiving data"+
-	"No data yet"+
-	"Put the tracking code on the website, then visit it."+
-	"Checking…"+
-	"Check again"+
-	"Delete website"+
-	"Its statistics go with it. This can't be undone."+
-	"OK"+
-	"Delete"+
-	"Cancel"+
-	"Deleting…"+
-	"Added automatically"+
-	"Umapp's server adds the tracker to this website's pages through Cloudflare, so there is nothing to embed."+
-	"Visit the website once."+
-	"Filled in from a link"+
-	"Check that the endpoint is your server, then connect."+
-	"Open Window"+
-	"Choose a website to see its visitors.",
+var textsEn = i18n.NewTexts("UmappUmappConnect to UmamiYour websites and their visitors at a glance. Create an API key in Umami under Settings → API keys, and paste it here.SettingsAccountAccountsAdd AccountAPI endpointUmami Cloud's, or your own server's address.API keyConnectSaveChecking the key…DisconnectGeneralLanguageSystemCheck for Updates…Open at loginVisitors onlineShow by the menu bar icon how many people are on your websites now.Share usage statisticsSend Umapp anonymous counts of the pages you open, never your websites or key.WebsitesOrderQuitPaste an API key.Visitorsby visitorsby viewsby nameMost Visitors FirstMost Views FirstBy NameViewsCouldn't load your websitesTry againNo websites yetAdd a website and embed its tracking code: its visitors show up here.24H7D30D90DRefreshSettingsOpen in UmamiOpen websiteVisitsViews per visitBounce rateVisit durationPagesReferrersCountriesAllNothing in this rangeVisitors and views by hourVisitors and views by dayvisitorvisitorsviewviewsnew—Add websiteNameDomainAddAdding…Tracking codePaste it into the <head> of every page of the website.CopyCopiedNext comes the tracking code to put on the website.On CloudflareCounted from the moment it's added, with nothing to put on the website.Run bun run deploy with a Cloudflare token to add the websites of your Cloudflare accounts here.Another websiteLoading…Website settingsSaving…InstallationReceiving dataNo data yetPut the tracking code on the website, then visit it.Checking…Check againDelete websiteIts statistics go with it. This can't be undone.OKDeleteCancelDeleting…Added automaticallyUmapp's server adds the tracker to this website's pages through Cloudflare, so there is nothing to embed.Visit the website once.Filled in from a linkCheck that the endpoint is your server, then connect.Open WindowChoose a website to see its visitors.",
 	[]uint16{
-		5,
-		5,
-		16,
-		120,
-		8,
-		7,
-		8,
-		11,
-		12,
-		44,
-		7,
-		7,
-		4,
-		19,
-		10,
-		7,
-		8,
-		6,
-		20,
-		13,
-		15,
-		67,
-		22,
-		78,
-		8,
-		5,
-		4,
-		17,
-		8,
-		11,
-		8,
-		7,
-		19,
-		16,
-		7,
-		5,
-		27,
-		9,
-		15,
-		69,
-		3,
-		2,
-		3,
-		3,
-		7,
-		8,
-		13,
-		12,
-		6,
-		15,
-		11,
-		14,
-		5,
-		9,
-		9,
-		3,
-		21,
-		26,
-		25,
-		7,
-		8,
-		4,
-		5,
-		3,
-		3,
-		11,
-		4,
-		6,
-		3,
-		9,
-		13,
-		54,
-		4,
-		6,
-		51,
-		13,
-		71,
-		96,
-		15,
-		10,
-		16,
-		9,
-		12,
-		14,
-		11,
-		52,
-		11,
-		11,
-		14,
-		48,
-		2,
-		6,
-		6,
-		11,
-		19,
-		105,
-		23,
-		21,
-		53,
-		11,
-		37,
+		5, 5, 16, 120, 8, 7, 8, 11, 12, 44, 7, 7, 4, 19, 10, 7,
+		8, 6, 20, 13, 15, 67, 22, 78, 8, 5, 4, 17, 8, 11, 8, 7,
+		19, 16, 7, 5, 27, 9, 15, 69, 3, 2, 3, 3, 7, 8, 13, 12,
+		6, 15, 11, 14, 5, 9, 9, 3, 21, 26, 25, 7, 8, 4, 5, 3,
+		3, 11, 4, 6, 3, 9, 13, 54, 4, 6, 51, 13, 71, 96, 15, 10,
+		16, 9, 12, 14, 11, 52, 11, 11, 14, 48, 2, 6, 6, 11, 19, 105,
+		23, 21, 53, 11, 37,
 	})
 
 // textsZhHans are the messages without arguments in zh-Hans.
-var textsZhHans = i18n.NewTexts(""+
-	"Umapp"+
-	"Umapp"+
-	"连接到 Umami"+
-	"一眼看清网站与访客。在 Umami 的设置 → API 密钥中创建密钥，粘贴到这里。"+
-	"设置"+
-	"账户"+
-	"账户"+
-	"添加账户"+
-	"API 地址"+
-	"Umami Cloud，或你自己的服务器地址。"+
-	"API 密钥"+
-	"连接"+
-	"保存"+
-	"正在检查密钥…"+
-	"断开"+
-	"通用"+
-	"语言"+
-	"跟随系统"+
-	"检查更新…"+
-	"开机时启动"+
-	"在线访客"+
-	"在菜单栏显示当前有多少人在浏览网站。"+
-	"分享使用统计"+
-	"向 Umapp 匿名发送你打开了哪些页面，不含你的网站和密钥。"+
-	"网站"+
-	"排序"+
-	"退出"+
-	"请粘贴 API 密钥。"+
-	"访客"+
-	"按访客"+
-	"按浏览"+
-	"按名称"+
-	"访客多的在前"+
-	"浏览多的在前"+
-	"按名称"+
-	"浏览"+
-	"无法加载网站"+
-	"重试"+
-	"还没有网站"+
-	"添加网站并嵌入跟踪代码后，访客就会显示在这里。"+
-	"24H"+
-	"7D"+
-	"30D"+
-	"90D"+
-	"刷新"+
-	"设置"+
-	"在 Umami 中打开"+
-	"打开网站"+
-	"访问"+
-	"每次访问浏览"+
-	"跳出率"+
-	"访问时长"+
-	"页面"+
-	"来源"+
-	"国家/地区"+
-	"全部"+
-	"这段时间没有数据"+
-	"按小时的访客与浏览"+
-	"按天的访客与浏览"+
-	"位访客"+
-	"位访客"+
-	"次浏览"+
-	"次浏览"+
-	"新"+
-	"—"+
-	"添加网站"+
-	"名称"+
-	"域名"+
-	"添加"+
-	"正在添加…"+
-	"跟踪代码"+
-	"粘贴到网站每个页面的 <head> 中。"+
-	"复制"+
-	"已复制"+
-	"添加后会给出要放到网站上的跟踪代码。"+
-	"Cloudflare 上的网站"+
-	"添加后立即开始统计，网站上无需放任何代码。"+
-	"用 Cloudflare Token 运行 bun run deploy 后，这里就能添加你各个 Cloudflare 账号里的网站。"+
-	"其他网站"+
-	"正在读取…"+
-	"网站设置"+
-	"正在保存…"+
-	"安装状态"+
-	"正在接收数据"+
-	"还没有收到数据"+
-	"把跟踪代码放到网站上，然后访问一次。"+
-	"正在检测…"+
-	"重新检测"+
-	"删除网站"+
-	"它的统计数据会一并删除，且无法恢复。"+
-	"好"+
-	"删除"+
-	"取消"+
-	"正在删除…"+
-	"已自动添加"+
-	"Umapp 服务端通过 Cloudflare 给这个网站的页面自动加上了跟踪代码，无需手动嵌入。"+
-	"访问一次网站即可。"+
-	"已从链接填入"+
-	"确认地址是你自己的服务器后再连接。"+
-	"打开窗口"+
-	"选择一个网站，查看它的访客。",
+var textsZhHans = i18n.NewTexts("UmappUmapp连接到 Umami一眼看清网站与访客。在 Umami 的设置 → API 密钥中创建密钥，粘贴到这里。设置账户账户添加账户API 地址Umami Cloud，或你自己的服务器地址。API 密钥连接保存正在检查密钥…断开通用语言跟随系统检查更新…开机时启动在线访客在菜单栏显示当前有多少人在浏览网站。分享使用统计向 Umapp 匿名发送你打开了哪些页面，不含你的网站和密钥。网站排序退出请粘贴 API 密钥。访客按访客按浏览按名称访客多的在前浏览多的在前按名称浏览无法加载网站重试还没有网站添加网站并嵌入跟踪代码后，访客就会显示在这里。24H7D30D90D刷新设置在 Umami 中打开打开网站访问每次访问浏览跳出率访问时长页面来源国家/地区全部这段时间没有数据按小时的访客与浏览按天的访客与浏览位访客位访客次浏览次浏览新—添加网站名称域名添加正在添加…跟踪代码粘贴到网站每个页面的 <head> 中。复制已复制添加后会给出要放到网站上的跟踪代码。Cloudflare 上的网站添加后立即开始统计，网站上无需放任何代码。用 Cloudflare Token 运行 bun run deploy 后，这里就能添加你各个 Cloudflare 账号里的网站。其他网站正在读取…网站设置正在保存…安装状态正在接收数据还没有收到数据把跟踪代码放到网站上，然后访问一次。正在检测…重新检测删除网站它的统计数据会一并删除，且无法恢复。好删除取消正在删除…已自动添加Umapp 服务端通过 Cloudflare 给这个网站的页面自动加上了跟踪代码，无需手动嵌入。访问一次网站即可。已从链接填入确认地址是你自己的服务器后再连接。打开窗口选择一个网站，查看它的访客。",
 	[]uint16{
-		5,
-		5,
-		15,
-		100,
-		6,
-		6,
-		6,
-		12,
-		10,
-		47,
-		10,
-		6,
-		6,
-		21,
-		6,
-		6,
-		6,
-		12,
-		15,
-		15,
-		12,
-		54,
-		18,
-		79,
-		6,
-		6,
-		6,
-		23,
-		6,
-		9,
-		9,
-		9,
-		18,
-		18,
-		9,
-		6,
-		18,
-		6,
-		15,
-		69,
-		3,
-		2,
-		3,
-		3,
-		6,
-		6,
-		19,
-		12,
-		6,
-		18,
-		9,
-		12,
-		6,
-		6,
-		13,
-		6,
-		24,
-		27,
-		24,
-		9,
-		9,
-		9,
-		9,
-		3,
-		3,
-		12,
-		6,
-		6,
-		6,
-		15,
-		12,
-		44,
-		6,
-		9,
-		54,
-		23,
-		63,
-		109,
-		12,
-		15,
-		12,
-		15,
-		12,
-		18,
-		21,
-		54,
-		15,
-		12,
-		12,
-		54,
-		3,
-		6,
-		6,
-		15,
-		15,
-		108,
-		27,
-		18,
-		51,
-		12,
-		42,
+		5, 5, 15, 100, 6, 6, 6, 12, 10, 47, 10, 6, 6, 21, 6, 6,
+		6, 12, 15, 15, 12, 54, 18, 79, 6, 6, 6, 23, 6, 9, 9, 9,
+		18, 18, 9, 6, 18, 6, 15, 69, 3, 2, 3, 3, 6, 6, 19, 12,
+		6, 18, 9, 12, 6, 6, 13, 6, 24, 27, 24, 9, 9, 9, 9, 3,
+		3, 12, 6, 6, 6, 15, 12, 44, 6, 9, 54, 23, 63, 109, 12, 15,
+		12, 15, 12, 18, 21, 54, 15, 12, 12, 54, 3, 6, 6, 15, 15, 108,
+		27, 18, 51, 12, 42,
 	})
 
 // texts returns the messages without arguments in lang, nil for a
@@ -709,19 +337,40 @@ func texts(lang string) *i18n.Texts {
 
 // suppliedTexts are the messages without arguments other packages
 // supply, by language and index.
-var suppliedTexts = map[string]*[numTexts]string{}
+var suppliedTexts atomic.Pointer[map[string]*[numTexts]string]
 
 // text says the message without arguments at i in the language of msgs,
 // else of the languages it falls back to, else of the source.
+//
+//go:noinline
 func (msgs Messages) text(i int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, textsEn.At(i))
 	}
+	st := suppliedTexts.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if t := suppliedTexts[lang]; t != nil && t[i] != "" {
-			return t[i]
-		}
-		if lang == "" {
+		if lang != "" {
+			if msgs.overlay != nil {
+				if s, ok := msgs.overlay.Text(lang, keyOfText[i]); ok {
+					return s
+				}
+			}
+			if st != nil {
+				if t := (*st)[lang]; t != nil && t[i] != "" {
+					return t[i]
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if s, ok := msgs.overlay.Text(Source, keyOfText[i]); ok {
+					return s
+				}
+			}
+			if st != nil {
+				if t := (*st)[Source]; t != nil && t[i] != "" {
+					return t[i]
+				}
+			}
 			return textsEn.At(i)
 		}
 		if t := texts(lang); t != nil {
@@ -732,23 +381,58 @@ func (msgs Messages) text(i int) string {
 	}
 }
 
+// textFor says the message without arguments at i in the language the app
+// shows under cx.
+//
+//go:noinline
+func textFor(cx *core.Scope, i int) string {
+	overlay := Catalog.Overlay(cx)
+	return Messages{lang: Catalog.MatchFor(cx, i18n.Language(cx)), overlay: overlay}.text(i)
+}
+
+// Register the catalog's message schema for runtime partial merges.
+func init() {
+	Catalog.Define(keyOfText[:],
+		i18n.MessageSpec{Key: "versionLabel", Params: []i18n.Param{{Name: "Version", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "online", Params: []i18n.Param{{Name: "Count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "liveTooltip", Params: []i18n.Param{{Name: "Count", Kind: i18n.ParamInt}, {Name: "Unit", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "trayTooltip", Params: []i18n.Param{{Name: "Count", Kind: i18n.ParamInt}, {Name: "Unit", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "viewsLastDay", Params: []i18n.Param{{Name: "Count", Kind: i18n.ParamInt}}},
+		i18n.MessageSpec{Key: "deleteTitle", Params: []i18n.Param{{Name: "Name", Kind: i18n.ParamString}}},
+		i18n.MessageSpec{Key: "deletedWithWarning", Params: []i18n.Param{{Name: "Name", Kind: i18n.ParamString}}},
+	)
+}
+
 // Supply adds the messages t has in lang to the catalog, over its own.
 // nsgo writes the calls, in the package that supplies them, which runs
 // them as it initializes.
 func Supply(lang string, t Translation) {
+	supplyMu.Lock()
+	defer supplyMu.Unlock()
 	if len(t.Texts) > 0 {
-		st := suppliedTexts[lang]
-		if st == nil {
-			st = new([numTexts]string)
-			suppliedTexts[lang] = st
+		next := map[string]*[numTexts]string{}
+		if old := suppliedTexts.Load(); old != nil {
+			next = make(map[string]*[numTexts]string, len(*old)+1)
+			maps.Copy(next, *old)
+		}
+		var st [numTexts]string
+		if prev := next[lang]; prev != nil {
+			st = *prev
 		}
 		for i, key := range keyOfText {
 			if s, ok := t.Texts[key]; ok {
 				st[i] = s
 			}
 		}
+		next[lang] = &st
+		suppliedTexts.Store(&next)
 	}
-	s := supplied[lang]
+	next := map[string]Translation{}
+	if old := supplied.Load(); old != nil {
+		next = make(map[string]Translation, len(*old)+1)
+		maps.Copy(next, *old)
+	}
+	s := next[lang]
 	if t.VersionLabel != nil {
 		s.VersionLabel = t.VersionLabel
 	}
@@ -770,7 +454,8 @@ func Supply(lang string, t Translation) {
 	if t.DeletedWithWarning != nil {
 		s.DeletedWithWarning = t.DeletedWithWarning
 	}
-	supplied[lang] = s
+	next[lang] = s
+	supplied.Store(&next)
 	Catalog.Add(lang)
 }
 
@@ -785,133 +470,133 @@ func (msgs Messages) arg(s string) string {
 
 // AppName says "Umapp"
 // in the language the app shows under cx.
-func AppName(cx *core.Scope) string { return For(cx).AppName() }
+func AppName(cx *core.Scope) string { return textFor(cx, textAppName) }
 
 // AppName is the package's AppName in the language of msgs.
 func (msgs Messages) AppName() string { return msgs.text(textAppName) }
 
 // Title says "Umapp"
 // in the language the app shows under cx.
-func Title(cx *core.Scope) string { return For(cx).Title() }
+func Title(cx *core.Scope) string { return textFor(cx, textTitle) }
 
 // Title is the package's Title in the language of msgs.
 func (msgs Messages) Title() string { return msgs.text(textTitle) }
 
 // ConnectTitle says "Connect to Umami"
 // in the language the app shows under cx.
-func ConnectTitle(cx *core.Scope) string { return For(cx).ConnectTitle() }
+func ConnectTitle(cx *core.Scope) string { return textFor(cx, textConnectTitle) }
 
 // ConnectTitle is the package's ConnectTitle in the language of msgs.
 func (msgs Messages) ConnectTitle() string { return msgs.text(textConnectTitle) }
 
 // ConnectBody says "Your websites and their visitors at a glance. Create an API key in Umami under Settings → API keys, and paste it here."
 // in the language the app shows under cx.
-func ConnectBody(cx *core.Scope) string { return For(cx).ConnectBody() }
+func ConnectBody(cx *core.Scope) string { return textFor(cx, textConnectBody) }
 
 // ConnectBody is the package's ConnectBody in the language of msgs.
 func (msgs Messages) ConnectBody() string { return msgs.text(textConnectBody) }
 
 // SettingsTitle says "Settings"
 // in the language the app shows under cx.
-func SettingsTitle(cx *core.Scope) string { return For(cx).SettingsTitle() }
+func SettingsTitle(cx *core.Scope) string { return textFor(cx, textSettingsTitle) }
 
 // SettingsTitle is the package's SettingsTitle in the language of msgs.
 func (msgs Messages) SettingsTitle() string { return msgs.text(textSettingsTitle) }
 
 // Account says "Account"
 // in the language the app shows under cx.
-func Account(cx *core.Scope) string { return For(cx).Account() }
+func Account(cx *core.Scope) string { return textFor(cx, textAccount) }
 
 // Account is the package's Account in the language of msgs.
 func (msgs Messages) Account() string { return msgs.text(textAccount) }
 
 // Accounts says "Accounts"
 // in the language the app shows under cx.
-func Accounts(cx *core.Scope) string { return For(cx).Accounts() }
+func Accounts(cx *core.Scope) string { return textFor(cx, textAccounts) }
 
 // Accounts is the package's Accounts in the language of msgs.
 func (msgs Messages) Accounts() string { return msgs.text(textAccounts) }
 
 // AddAccount says "Add Account"
 // in the language the app shows under cx.
-func AddAccount(cx *core.Scope) string { return For(cx).AddAccount() }
+func AddAccount(cx *core.Scope) string { return textFor(cx, textAddAccount) }
 
 // AddAccount is the package's AddAccount in the language of msgs.
 func (msgs Messages) AddAccount() string { return msgs.text(textAddAccount) }
 
 // ApiEndpoint says "API endpoint"
 // in the language the app shows under cx.
-func ApiEndpoint(cx *core.Scope) string { return For(cx).ApiEndpoint() }
+func ApiEndpoint(cx *core.Scope) string { return textFor(cx, textApiEndpoint) }
 
 // ApiEndpoint is the package's ApiEndpoint in the language of msgs.
 func (msgs Messages) ApiEndpoint() string { return msgs.text(textApiEndpoint) }
 
 // ApiEndpointHint says "Umami Cloud's, or your own server's address."
 // in the language the app shows under cx.
-func ApiEndpointHint(cx *core.Scope) string { return For(cx).ApiEndpointHint() }
+func ApiEndpointHint(cx *core.Scope) string { return textFor(cx, textApiEndpointHint) }
 
 // ApiEndpointHint is the package's ApiEndpointHint in the language of msgs.
 func (msgs Messages) ApiEndpointHint() string { return msgs.text(textApiEndpointHint) }
 
 // ApiKey says "API key"
 // in the language the app shows under cx.
-func ApiKey(cx *core.Scope) string { return For(cx).ApiKey() }
+func ApiKey(cx *core.Scope) string { return textFor(cx, textApiKey) }
 
 // ApiKey is the package's ApiKey in the language of msgs.
 func (msgs Messages) ApiKey() string { return msgs.text(textApiKey) }
 
 // Connect says "Connect"
 // in the language the app shows under cx.
-func Connect(cx *core.Scope) string { return For(cx).Connect() }
+func Connect(cx *core.Scope) string { return textFor(cx, textConnect) }
 
 // Connect is the package's Connect in the language of msgs.
 func (msgs Messages) Connect() string { return msgs.text(textConnect) }
 
 // Save says "Save"
 // in the language the app shows under cx.
-func Save(cx *core.Scope) string { return For(cx).Save() }
+func Save(cx *core.Scope) string { return textFor(cx, textSave) }
 
 // Save is the package's Save in the language of msgs.
 func (msgs Messages) Save() string { return msgs.text(textSave) }
 
 // CheckingKey says "Checking the key…"
 // in the language the app shows under cx.
-func CheckingKey(cx *core.Scope) string { return For(cx).CheckingKey() }
+func CheckingKey(cx *core.Scope) string { return textFor(cx, textCheckingKey) }
 
 // CheckingKey is the package's CheckingKey in the language of msgs.
 func (msgs Messages) CheckingKey() string { return msgs.text(textCheckingKey) }
 
 // Disconnect says "Disconnect"
 // in the language the app shows under cx.
-func Disconnect(cx *core.Scope) string { return For(cx).Disconnect() }
+func Disconnect(cx *core.Scope) string { return textFor(cx, textDisconnect) }
 
 // Disconnect is the package's Disconnect in the language of msgs.
 func (msgs Messages) Disconnect() string { return msgs.text(textDisconnect) }
 
 // General says "General"
 // in the language the app shows under cx.
-func General(cx *core.Scope) string { return For(cx).General() }
+func General(cx *core.Scope) string { return textFor(cx, textGeneral) }
 
 // General is the package's General in the language of msgs.
 func (msgs Messages) General() string { return msgs.text(textGeneral) }
 
 // Language says "Language"
 // in the language the app shows under cx.
-func Language(cx *core.Scope) string { return For(cx).Language() }
+func Language(cx *core.Scope) string { return textFor(cx, textLanguage) }
 
 // Language is the package's Language in the language of msgs.
 func (msgs Messages) Language() string { return msgs.text(textLanguage) }
 
 // FollowSystem says "System"
 // in the language the app shows under cx.
-func FollowSystem(cx *core.Scope) string { return For(cx).FollowSystem() }
+func FollowSystem(cx *core.Scope) string { return textFor(cx, textFollowSystem) }
 
 // FollowSystem is the package's FollowSystem in the language of msgs.
 func (msgs Messages) FollowSystem() string { return msgs.text(textFollowSystem) }
 
 // CheckForUpdates says "Check for Updates…"
 // in the language the app shows under cx.
-func CheckForUpdates(cx *core.Scope) string { return For(cx).CheckForUpdates() }
+func CheckForUpdates(cx *core.Scope) string { return textFor(cx, textCheckForUpdates) }
 
 // CheckForUpdates is the package's CheckForUpdates in the language of msgs.
 func (msgs Messages) CheckForUpdates() string { return msgs.text(textCheckForUpdates) }
@@ -925,9 +610,30 @@ func (msgs Messages) VersionLabel(Version string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.VersionLabel(Version))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].VersionLabel; f != nil {
-			return f(Version)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "versionLabel", Version); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].VersionLabel; f != nil {
+					return f(Version)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "versionLabel", Version); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].VersionLabel; f != nil {
+					return f(Version)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -940,280 +646,280 @@ func (msgs Messages) VersionLabel(Version string) string {
 
 // LaunchAtLoginLabel says "Open at login"
 // in the language the app shows under cx.
-func LaunchAtLoginLabel(cx *core.Scope) string { return For(cx).LaunchAtLoginLabel() }
+func LaunchAtLoginLabel(cx *core.Scope) string { return textFor(cx, textLaunchAtLoginLabel) }
 
 // LaunchAtLoginLabel is the package's LaunchAtLoginLabel in the language of msgs.
 func (msgs Messages) LaunchAtLoginLabel() string { return msgs.text(textLaunchAtLoginLabel) }
 
 // LiveLabel says "Visitors online"
 // in the language the app shows under cx.
-func LiveLabel(cx *core.Scope) string { return For(cx).LiveLabel() }
+func LiveLabel(cx *core.Scope) string { return textFor(cx, textLiveLabel) }
 
 // LiveLabel is the package's LiveLabel in the language of msgs.
 func (msgs Messages) LiveLabel() string { return msgs.text(textLiveLabel) }
 
 // LiveHint says "Show by the menu bar icon how many people are on your websites now."
 // in the language the app shows under cx.
-func LiveHint(cx *core.Scope) string { return For(cx).LiveHint() }
+func LiveHint(cx *core.Scope) string { return textFor(cx, textLiveHint) }
 
 // LiveHint is the package's LiveHint in the language of msgs.
 func (msgs Messages) LiveHint() string { return msgs.text(textLiveHint) }
 
 // AnalyticsLabel says "Share usage statistics"
 // in the language the app shows under cx.
-func AnalyticsLabel(cx *core.Scope) string { return For(cx).AnalyticsLabel() }
+func AnalyticsLabel(cx *core.Scope) string { return textFor(cx, textAnalyticsLabel) }
 
 // AnalyticsLabel is the package's AnalyticsLabel in the language of msgs.
 func (msgs Messages) AnalyticsLabel() string { return msgs.text(textAnalyticsLabel) }
 
 // AnalyticsHint says "Send Umapp anonymous counts of the pages you open, never your websites or key."
 // in the language the app shows under cx.
-func AnalyticsHint(cx *core.Scope) string { return For(cx).AnalyticsHint() }
+func AnalyticsHint(cx *core.Scope) string { return textFor(cx, textAnalyticsHint) }
 
 // AnalyticsHint is the package's AnalyticsHint in the language of msgs.
 func (msgs Messages) AnalyticsHint() string { return msgs.text(textAnalyticsHint) }
 
 // Websites says "Websites"
 // in the language the app shows under cx.
-func Websites(cx *core.Scope) string { return For(cx).Websites() }
+func Websites(cx *core.Scope) string { return textFor(cx, textWebsites) }
 
 // Websites is the package's Websites in the language of msgs.
 func (msgs Messages) Websites() string { return msgs.text(textWebsites) }
 
 // Order says "Order"
 // in the language the app shows under cx.
-func Order(cx *core.Scope) string { return For(cx).Order() }
+func Order(cx *core.Scope) string { return textFor(cx, textOrder) }
 
 // Order is the package's Order in the language of msgs.
 func (msgs Messages) Order() string { return msgs.text(textOrder) }
 
 // Quit says "Quit"
 // in the language the app shows under cx.
-func Quit(cx *core.Scope) string { return For(cx).Quit() }
+func Quit(cx *core.Scope) string { return textFor(cx, textQuit) }
 
 // Quit is the package's Quit in the language of msgs.
 func (msgs Messages) Quit() string { return msgs.text(textQuit) }
 
 // PasteKey says "Paste an API key."
 // in the language the app shows under cx.
-func PasteKey(cx *core.Scope) string { return For(cx).PasteKey() }
+func PasteKey(cx *core.Scope) string { return textFor(cx, textPasteKey) }
 
 // PasteKey is the package's PasteKey in the language of msgs.
 func (msgs Messages) PasteKey() string { return msgs.text(textPasteKey) }
 
 // Visitors says "Visitors"
 // in the language the app shows under cx.
-func Visitors(cx *core.Scope) string { return For(cx).Visitors() }
+func Visitors(cx *core.Scope) string { return textFor(cx, textVisitors) }
 
 // Visitors is the package's Visitors in the language of msgs.
 func (msgs Messages) Visitors() string { return msgs.text(textVisitors) }
 
 // ByVisitors says "by visitors"
 // in the language the app shows under cx.
-func ByVisitors(cx *core.Scope) string { return For(cx).ByVisitors() }
+func ByVisitors(cx *core.Scope) string { return textFor(cx, textByVisitors) }
 
 // ByVisitors is the package's ByVisitors in the language of msgs.
 func (msgs Messages) ByVisitors() string { return msgs.text(textByVisitors) }
 
 // ByViews says "by views"
 // in the language the app shows under cx.
-func ByViews(cx *core.Scope) string { return For(cx).ByViews() }
+func ByViews(cx *core.Scope) string { return textFor(cx, textByViews) }
 
 // ByViews is the package's ByViews in the language of msgs.
 func (msgs Messages) ByViews() string { return msgs.text(textByViews) }
 
 // ByName says "by name"
 // in the language the app shows under cx.
-func ByName(cx *core.Scope) string { return For(cx).ByName() }
+func ByName(cx *core.Scope) string { return textFor(cx, textByName) }
 
 // ByName is the package's ByName in the language of msgs.
 func (msgs Messages) ByName() string { return msgs.text(textByName) }
 
 // MostVisitorsFirst says "Most Visitors First"
 // in the language the app shows under cx.
-func MostVisitorsFirst(cx *core.Scope) string { return For(cx).MostVisitorsFirst() }
+func MostVisitorsFirst(cx *core.Scope) string { return textFor(cx, textMostVisitorsFirst) }
 
 // MostVisitorsFirst is the package's MostVisitorsFirst in the language of msgs.
 func (msgs Messages) MostVisitorsFirst() string { return msgs.text(textMostVisitorsFirst) }
 
 // MostViewsFirst says "Most Views First"
 // in the language the app shows under cx.
-func MostViewsFirst(cx *core.Scope) string { return For(cx).MostViewsFirst() }
+func MostViewsFirst(cx *core.Scope) string { return textFor(cx, textMostViewsFirst) }
 
 // MostViewsFirst is the package's MostViewsFirst in the language of msgs.
 func (msgs Messages) MostViewsFirst() string { return msgs.text(textMostViewsFirst) }
 
 // ByNameFirst says "By Name"
 // in the language the app shows under cx.
-func ByNameFirst(cx *core.Scope) string { return For(cx).ByNameFirst() }
+func ByNameFirst(cx *core.Scope) string { return textFor(cx, textByNameFirst) }
 
 // ByNameFirst is the package's ByNameFirst in the language of msgs.
 func (msgs Messages) ByNameFirst() string { return msgs.text(textByNameFirst) }
 
 // Views says "Views"
 // in the language the app shows under cx.
-func Views(cx *core.Scope) string { return For(cx).Views() }
+func Views(cx *core.Scope) string { return textFor(cx, textViews) }
 
 // Views is the package's Views in the language of msgs.
 func (msgs Messages) Views() string { return msgs.text(textViews) }
 
 // LoadErrorTitle says "Couldn't load your websites"
 // in the language the app shows under cx.
-func LoadErrorTitle(cx *core.Scope) string { return For(cx).LoadErrorTitle() }
+func LoadErrorTitle(cx *core.Scope) string { return textFor(cx, textLoadErrorTitle) }
 
 // LoadErrorTitle is the package's LoadErrorTitle in the language of msgs.
 func (msgs Messages) LoadErrorTitle() string { return msgs.text(textLoadErrorTitle) }
 
 // TryAgain says "Try again"
 // in the language the app shows under cx.
-func TryAgain(cx *core.Scope) string { return For(cx).TryAgain() }
+func TryAgain(cx *core.Scope) string { return textFor(cx, textTryAgain) }
 
 // TryAgain is the package's TryAgain in the language of msgs.
 func (msgs Messages) TryAgain() string { return msgs.text(textTryAgain) }
 
 // NoSitesTitle says "No websites yet"
 // in the language the app shows under cx.
-func NoSitesTitle(cx *core.Scope) string { return For(cx).NoSitesTitle() }
+func NoSitesTitle(cx *core.Scope) string { return textFor(cx, textNoSitesTitle) }
 
 // NoSitesTitle is the package's NoSitesTitle in the language of msgs.
 func (msgs Messages) NoSitesTitle() string { return msgs.text(textNoSitesTitle) }
 
 // NoSitesBody says "Add a website and embed its tracking code: its visitors show up here."
 // in the language the app shows under cx.
-func NoSitesBody(cx *core.Scope) string { return For(cx).NoSitesBody() }
+func NoSitesBody(cx *core.Scope) string { return textFor(cx, textNoSitesBody) }
 
 // NoSitesBody is the package's NoSitesBody in the language of msgs.
 func (msgs Messages) NoSitesBody() string { return msgs.text(textNoSitesBody) }
 
 // Range24h says "24H"
 // in the language the app shows under cx.
-func Range24h(cx *core.Scope) string { return For(cx).Range24h() }
+func Range24h(cx *core.Scope) string { return textFor(cx, textRange24h) }
 
 // Range24h is the package's Range24h in the language of msgs.
 func (msgs Messages) Range24h() string { return msgs.text(textRange24h) }
 
 // Range7d says "7D"
 // in the language the app shows under cx.
-func Range7d(cx *core.Scope) string { return For(cx).Range7d() }
+func Range7d(cx *core.Scope) string { return textFor(cx, textRange7d) }
 
 // Range7d is the package's Range7d in the language of msgs.
 func (msgs Messages) Range7d() string { return msgs.text(textRange7d) }
 
 // Range30d says "30D"
 // in the language the app shows under cx.
-func Range30d(cx *core.Scope) string { return For(cx).Range30d() }
+func Range30d(cx *core.Scope) string { return textFor(cx, textRange30d) }
 
 // Range30d is the package's Range30d in the language of msgs.
 func (msgs Messages) Range30d() string { return msgs.text(textRange30d) }
 
 // Range90d says "90D"
 // in the language the app shows under cx.
-func Range90d(cx *core.Scope) string { return For(cx).Range90d() }
+func Range90d(cx *core.Scope) string { return textFor(cx, textRange90d) }
 
 // Range90d is the package's Range90d in the language of msgs.
 func (msgs Messages) Range90d() string { return msgs.text(textRange90d) }
 
 // Refresh says "Refresh"
 // in the language the app shows under cx.
-func Refresh(cx *core.Scope) string { return For(cx).Refresh() }
+func Refresh(cx *core.Scope) string { return textFor(cx, textRefresh) }
 
 // Refresh is the package's Refresh in the language of msgs.
 func (msgs Messages) Refresh() string { return msgs.text(textRefresh) }
 
 // Settings says "Settings"
 // in the language the app shows under cx.
-func Settings(cx *core.Scope) string { return For(cx).Settings() }
+func Settings(cx *core.Scope) string { return textFor(cx, textSettings) }
 
 // Settings is the package's Settings in the language of msgs.
 func (msgs Messages) Settings() string { return msgs.text(textSettings) }
 
 // OpenUmami says "Open in Umami"
 // in the language the app shows under cx.
-func OpenUmami(cx *core.Scope) string { return For(cx).OpenUmami() }
+func OpenUmami(cx *core.Scope) string { return textFor(cx, textOpenUmami) }
 
 // OpenUmami is the package's OpenUmami in the language of msgs.
 func (msgs Messages) OpenUmami() string { return msgs.text(textOpenUmami) }
 
 // OpenWebsite says "Open website"
 // in the language the app shows under cx.
-func OpenWebsite(cx *core.Scope) string { return For(cx).OpenWebsite() }
+func OpenWebsite(cx *core.Scope) string { return textFor(cx, textOpenWebsite) }
 
 // OpenWebsite is the package's OpenWebsite in the language of msgs.
 func (msgs Messages) OpenWebsite() string { return msgs.text(textOpenWebsite) }
 
 // Visits says "Visits"
 // in the language the app shows under cx.
-func Visits(cx *core.Scope) string { return For(cx).Visits() }
+func Visits(cx *core.Scope) string { return textFor(cx, textVisits) }
 
 // Visits is the package's Visits in the language of msgs.
 func (msgs Messages) Visits() string { return msgs.text(textVisits) }
 
 // ViewsPerVisit says "Views per visit"
 // in the language the app shows under cx.
-func ViewsPerVisit(cx *core.Scope) string { return For(cx).ViewsPerVisit() }
+func ViewsPerVisit(cx *core.Scope) string { return textFor(cx, textViewsPerVisit) }
 
 // ViewsPerVisit is the package's ViewsPerVisit in the language of msgs.
 func (msgs Messages) ViewsPerVisit() string { return msgs.text(textViewsPerVisit) }
 
 // BounceRate says "Bounce rate"
 // in the language the app shows under cx.
-func BounceRate(cx *core.Scope) string { return For(cx).BounceRate() }
+func BounceRate(cx *core.Scope) string { return textFor(cx, textBounceRate) }
 
 // BounceRate is the package's BounceRate in the language of msgs.
 func (msgs Messages) BounceRate() string { return msgs.text(textBounceRate) }
 
 // VisitDuration says "Visit duration"
 // in the language the app shows under cx.
-func VisitDuration(cx *core.Scope) string { return For(cx).VisitDuration() }
+func VisitDuration(cx *core.Scope) string { return textFor(cx, textVisitDuration) }
 
 // VisitDuration is the package's VisitDuration in the language of msgs.
 func (msgs Messages) VisitDuration() string { return msgs.text(textVisitDuration) }
 
 // Pages says "Pages"
 // in the language the app shows under cx.
-func Pages(cx *core.Scope) string { return For(cx).Pages() }
+func Pages(cx *core.Scope) string { return textFor(cx, textPages) }
 
 // Pages is the package's Pages in the language of msgs.
 func (msgs Messages) Pages() string { return msgs.text(textPages) }
 
 // Referrers says "Referrers"
 // in the language the app shows under cx.
-func Referrers(cx *core.Scope) string { return For(cx).Referrers() }
+func Referrers(cx *core.Scope) string { return textFor(cx, textReferrers) }
 
 // Referrers is the package's Referrers in the language of msgs.
 func (msgs Messages) Referrers() string { return msgs.text(textReferrers) }
 
 // Countries says "Countries"
 // in the language the app shows under cx.
-func Countries(cx *core.Scope) string { return For(cx).Countries() }
+func Countries(cx *core.Scope) string { return textFor(cx, textCountries) }
 
 // Countries is the package's Countries in the language of msgs.
 func (msgs Messages) Countries() string { return msgs.text(textCountries) }
 
 // AllTags says "All"
 // in the language the app shows under cx.
-func AllTags(cx *core.Scope) string { return For(cx).AllTags() }
+func AllTags(cx *core.Scope) string { return textFor(cx, textAllTags) }
 
 // AllTags is the package's AllTags in the language of msgs.
 func (msgs Messages) AllTags() string { return msgs.text(textAllTags) }
 
 // NothingInRange says "Nothing in this range"
 // in the language the app shows under cx.
-func NothingInRange(cx *core.Scope) string { return For(cx).NothingInRange() }
+func NothingInRange(cx *core.Scope) string { return textFor(cx, textNothingInRange) }
 
 // NothingInRange is the package's NothingInRange in the language of msgs.
 func (msgs Messages) NothingInRange() string { return msgs.text(textNothingInRange) }
 
 // ChartByHour says "Visitors and views by hour"
 // in the language the app shows under cx.
-func ChartByHour(cx *core.Scope) string { return For(cx).ChartByHour() }
+func ChartByHour(cx *core.Scope) string { return textFor(cx, textChartByHour) }
 
 // ChartByHour is the package's ChartByHour in the language of msgs.
 func (msgs Messages) ChartByHour() string { return msgs.text(textChartByHour) }
 
 // ChartByDay says "Visitors and views by day"
 // in the language the app shows under cx.
-func ChartByDay(cx *core.Scope) string { return For(cx).ChartByDay() }
+func ChartByDay(cx *core.Scope) string { return textFor(cx, textChartByDay) }
 
 // ChartByDay is the package's ChartByDay in the language of msgs.
 func (msgs Messages) ChartByDay() string { return msgs.text(textChartByDay) }
@@ -1227,9 +933,30 @@ func (msgs Messages) Online(Count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.Online(Count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].Online; f != nil {
-			return f(Count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "online", Count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].Online; f != nil {
+					return f(Count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "online", Count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].Online; f != nil {
+					return f(Count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -1251,9 +978,30 @@ func (msgs Messages) LiveTooltip(Count int, Unit string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.LiveTooltip(Count, Unit))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].LiveTooltip; f != nil {
-			return f(Count, Unit)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "liveTooltip", Count, Unit); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].LiveTooltip; f != nil {
+					return f(Count, Unit)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "liveTooltip", Count, Unit); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].LiveTooltip; f != nil {
+					return f(Count, Unit)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -1275,9 +1023,30 @@ func (msgs Messages) TrayTooltip(Count int, Unit string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.TrayTooltip(Count, Unit))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].TrayTooltip; f != nil {
-			return f(Count, Unit)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "trayTooltip", Count, Unit); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].TrayTooltip; f != nil {
+					return f(Count, Unit)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "trayTooltip", Count, Unit); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].TrayTooltip; f != nil {
+					return f(Count, Unit)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -1290,175 +1059,175 @@ func (msgs Messages) TrayTooltip(Count int, Unit string) string {
 
 // Visitor says "visitor"
 // in the language the app shows under cx.
-func Visitor(cx *core.Scope) string { return For(cx).Visitor() }
+func Visitor(cx *core.Scope) string { return textFor(cx, textVisitor) }
 
 // Visitor is the package's Visitor in the language of msgs.
 func (msgs Messages) Visitor() string { return msgs.text(textVisitor) }
 
 // VisitorsUnit says "visitors"
 // in the language the app shows under cx.
-func VisitorsUnit(cx *core.Scope) string { return For(cx).VisitorsUnit() }
+func VisitorsUnit(cx *core.Scope) string { return textFor(cx, textVisitorsUnit) }
 
 // VisitorsUnit is the package's VisitorsUnit in the language of msgs.
 func (msgs Messages) VisitorsUnit() string { return msgs.text(textVisitorsUnit) }
 
 // ViewUnit says "view"
 // in the language the app shows under cx.
-func ViewUnit(cx *core.Scope) string { return For(cx).ViewUnit() }
+func ViewUnit(cx *core.Scope) string { return textFor(cx, textViewUnit) }
 
 // ViewUnit is the package's ViewUnit in the language of msgs.
 func (msgs Messages) ViewUnit() string { return msgs.text(textViewUnit) }
 
 // ViewsUnit says "views"
 // in the language the app shows under cx.
-func ViewsUnit(cx *core.Scope) string { return For(cx).ViewsUnit() }
+func ViewsUnit(cx *core.Scope) string { return textFor(cx, textViewsUnit) }
 
 // ViewsUnit is the package's ViewsUnit in the language of msgs.
 func (msgs Messages) ViewsUnit() string { return msgs.text(textViewsUnit) }
 
 // New says "new"
 // in the language the app shows under cx.
-func New(cx *core.Scope) string { return For(cx).New() }
+func New(cx *core.Scope) string { return textFor(cx, textNew) }
 
 // New is the package's New in the language of msgs.
 func (msgs Messages) New() string { return msgs.text(textNew) }
 
 // Dash says "—"
 // in the language the app shows under cx.
-func Dash(cx *core.Scope) string { return For(cx).Dash() }
+func Dash(cx *core.Scope) string { return textFor(cx, textDash) }
 
 // Dash is the package's Dash in the language of msgs.
 func (msgs Messages) Dash() string { return msgs.text(textDash) }
 
 // AddWebsite says "Add website"
 // in the language the app shows under cx.
-func AddWebsite(cx *core.Scope) string { return For(cx).AddWebsite() }
+func AddWebsite(cx *core.Scope) string { return textFor(cx, textAddWebsite) }
 
 // AddWebsite is the package's AddWebsite in the language of msgs.
 func (msgs Messages) AddWebsite() string { return msgs.text(textAddWebsite) }
 
 // WebsiteName says "Name"
 // in the language the app shows under cx.
-func WebsiteName(cx *core.Scope) string { return For(cx).WebsiteName() }
+func WebsiteName(cx *core.Scope) string { return textFor(cx, textWebsiteName) }
 
 // WebsiteName is the package's WebsiteName in the language of msgs.
 func (msgs Messages) WebsiteName() string { return msgs.text(textWebsiteName) }
 
 // Domain says "Domain"
 // in the language the app shows under cx.
-func Domain(cx *core.Scope) string { return For(cx).Domain() }
+func Domain(cx *core.Scope) string { return textFor(cx, textDomain) }
 
 // Domain is the package's Domain in the language of msgs.
 func (msgs Messages) Domain() string { return msgs.text(textDomain) }
 
 // Add says "Add"
 // in the language the app shows under cx.
-func Add(cx *core.Scope) string { return For(cx).Add() }
+func Add(cx *core.Scope) string { return textFor(cx, textAdd) }
 
 // Add is the package's Add in the language of msgs.
 func (msgs Messages) Add() string { return msgs.text(textAdd) }
 
 // Adding says "Adding…"
 // in the language the app shows under cx.
-func Adding(cx *core.Scope) string { return For(cx).Adding() }
+func Adding(cx *core.Scope) string { return textFor(cx, textAdding) }
 
 // Adding is the package's Adding in the language of msgs.
 func (msgs Messages) Adding() string { return msgs.text(textAdding) }
 
 // TrackingCode says "Tracking code"
 // in the language the app shows under cx.
-func TrackingCode(cx *core.Scope) string { return For(cx).TrackingCode() }
+func TrackingCode(cx *core.Scope) string { return textFor(cx, textTrackingCode) }
 
 // TrackingCode is the package's TrackingCode in the language of msgs.
 func (msgs Messages) TrackingCode() string { return msgs.text(textTrackingCode) }
 
 // TrackingCodeHint says "Paste it into the <head> of every page of the website."
 // in the language the app shows under cx.
-func TrackingCodeHint(cx *core.Scope) string { return For(cx).TrackingCodeHint() }
+func TrackingCodeHint(cx *core.Scope) string { return textFor(cx, textTrackingCodeHint) }
 
 // TrackingCodeHint is the package's TrackingCodeHint in the language of msgs.
 func (msgs Messages) TrackingCodeHint() string { return msgs.text(textTrackingCodeHint) }
 
 // Copy says "Copy"
 // in the language the app shows under cx.
-func Copy(cx *core.Scope) string { return For(cx).Copy() }
+func Copy(cx *core.Scope) string { return textFor(cx, textCopy) }
 
 // Copy is the package's Copy in the language of msgs.
 func (msgs Messages) Copy() string { return msgs.text(textCopy) }
 
 // Copied says "Copied"
 // in the language the app shows under cx.
-func Copied(cx *core.Scope) string { return For(cx).Copied() }
+func Copied(cx *core.Scope) string { return textFor(cx, textCopied) }
 
 // Copied is the package's Copied in the language of msgs.
 func (msgs Messages) Copied() string { return msgs.text(textCopied) }
 
 // AddWebsiteHint says "Next comes the tracking code to put on the website."
 // in the language the app shows under cx.
-func AddWebsiteHint(cx *core.Scope) string { return For(cx).AddWebsiteHint() }
+func AddWebsiteHint(cx *core.Scope) string { return textFor(cx, textAddWebsiteHint) }
 
 // AddWebsiteHint is the package's AddWebsiteHint in the language of msgs.
 func (msgs Messages) AddWebsiteHint() string { return msgs.text(textAddWebsiteHint) }
 
 // CloudflareSites says "On Cloudflare"
 // in the language the app shows under cx.
-func CloudflareSites(cx *core.Scope) string { return For(cx).CloudflareSites() }
+func CloudflareSites(cx *core.Scope) string { return textFor(cx, textCloudflareSites) }
 
 // CloudflareSites is the package's CloudflareSites in the language of msgs.
 func (msgs Messages) CloudflareSites() string { return msgs.text(textCloudflareSites) }
 
 // CloudflareSitesHint says "Counted from the moment it's added, with nothing to put on the website."
 // in the language the app shows under cx.
-func CloudflareSitesHint(cx *core.Scope) string { return For(cx).CloudflareSitesHint() }
+func CloudflareSitesHint(cx *core.Scope) string { return textFor(cx, textCloudflareSitesHint) }
 
 // CloudflareSitesHint is the package's CloudflareSitesHint in the language of msgs.
 func (msgs Messages) CloudflareSitesHint() string { return msgs.text(textCloudflareSitesHint) }
 
 // CloudflareNoToken says "Run bun run deploy with a Cloudflare token to add the websites of your Cloudflare accounts here."
 // in the language the app shows under cx.
-func CloudflareNoToken(cx *core.Scope) string { return For(cx).CloudflareNoToken() }
+func CloudflareNoToken(cx *core.Scope) string { return textFor(cx, textCloudflareNoToken) }
 
 // CloudflareNoToken is the package's CloudflareNoToken in the language of msgs.
 func (msgs Messages) CloudflareNoToken() string { return msgs.text(textCloudflareNoToken) }
 
 // OtherWebsite says "Another website"
 // in the language the app shows under cx.
-func OtherWebsite(cx *core.Scope) string { return For(cx).OtherWebsite() }
+func OtherWebsite(cx *core.Scope) string { return textFor(cx, textOtherWebsite) }
 
 // OtherWebsite is the package's OtherWebsite in the language of msgs.
 func (msgs Messages) OtherWebsite() string { return msgs.text(textOtherWebsite) }
 
 // Loading says "Loading…"
 // in the language the app shows under cx.
-func Loading(cx *core.Scope) string { return For(cx).Loading() }
+func Loading(cx *core.Scope) string { return textFor(cx, textLoading) }
 
 // Loading is the package's Loading in the language of msgs.
 func (msgs Messages) Loading() string { return msgs.text(textLoading) }
 
 // WebsiteSettings says "Website settings"
 // in the language the app shows under cx.
-func WebsiteSettings(cx *core.Scope) string { return For(cx).WebsiteSettings() }
+func WebsiteSettings(cx *core.Scope) string { return textFor(cx, textWebsiteSettings) }
 
 // WebsiteSettings is the package's WebsiteSettings in the language of msgs.
 func (msgs Messages) WebsiteSettings() string { return msgs.text(textWebsiteSettings) }
 
 // Saving says "Saving…"
 // in the language the app shows under cx.
-func Saving(cx *core.Scope) string { return For(cx).Saving() }
+func Saving(cx *core.Scope) string { return textFor(cx, textSaving) }
 
 // Saving is the package's Saving in the language of msgs.
 func (msgs Messages) Saving() string { return msgs.text(textSaving) }
 
 // Installation says "Installation"
 // in the language the app shows under cx.
-func Installation(cx *core.Scope) string { return For(cx).Installation() }
+func Installation(cx *core.Scope) string { return textFor(cx, textInstallation) }
 
 // Installation is the package's Installation in the language of msgs.
 func (msgs Messages) Installation() string { return msgs.text(textInstallation) }
 
 // Receiving says "Receiving data"
 // in the language the app shows under cx.
-func Receiving(cx *core.Scope) string { return For(cx).Receiving() }
+func Receiving(cx *core.Scope) string { return textFor(cx, textReceiving) }
 
 // Receiving is the package's Receiving in the language of msgs.
 func (msgs Messages) Receiving() string { return msgs.text(textReceiving) }
@@ -1472,9 +1241,30 @@ func (msgs Messages) ViewsLastDay(Count int) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.ViewsLastDay(Count))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].ViewsLastDay; f != nil {
-			return f(Count)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "viewsLastDay", Count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].ViewsLastDay; f != nil {
+					return f(Count)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "viewsLastDay", Count); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].ViewsLastDay; f != nil {
+					return f(Count)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -1487,35 +1277,35 @@ func (msgs Messages) ViewsLastDay(Count int) string {
 
 // NoDataYet says "No data yet"
 // in the language the app shows under cx.
-func NoDataYet(cx *core.Scope) string { return For(cx).NoDataYet() }
+func NoDataYet(cx *core.Scope) string { return textFor(cx, textNoDataYet) }
 
 // NoDataYet is the package's NoDataYet in the language of msgs.
 func (msgs Messages) NoDataYet() string { return msgs.text(textNoDataYet) }
 
 // NoDataYetHint says "Put the tracking code on the website, then visit it."
 // in the language the app shows under cx.
-func NoDataYetHint(cx *core.Scope) string { return For(cx).NoDataYetHint() }
+func NoDataYetHint(cx *core.Scope) string { return textFor(cx, textNoDataYetHint) }
 
 // NoDataYetHint is the package's NoDataYetHint in the language of msgs.
 func (msgs Messages) NoDataYetHint() string { return msgs.text(textNoDataYetHint) }
 
 // Checking says "Checking…"
 // in the language the app shows under cx.
-func Checking(cx *core.Scope) string { return For(cx).Checking() }
+func Checking(cx *core.Scope) string { return textFor(cx, textChecking) }
 
 // Checking is the package's Checking in the language of msgs.
 func (msgs Messages) Checking() string { return msgs.text(textChecking) }
 
 // CheckAgain says "Check again"
 // in the language the app shows under cx.
-func CheckAgain(cx *core.Scope) string { return For(cx).CheckAgain() }
+func CheckAgain(cx *core.Scope) string { return textFor(cx, textCheckAgain) }
 
 // CheckAgain is the package's CheckAgain in the language of msgs.
 func (msgs Messages) CheckAgain() string { return msgs.text(textCheckAgain) }
 
 // DeleteWebsite says "Delete website"
 // in the language the app shows under cx.
-func DeleteWebsite(cx *core.Scope) string { return For(cx).DeleteWebsite() }
+func DeleteWebsite(cx *core.Scope) string { return textFor(cx, textDeleteWebsite) }
 
 // DeleteWebsite is the package's DeleteWebsite in the language of msgs.
 func (msgs Messages) DeleteWebsite() string { return msgs.text(textDeleteWebsite) }
@@ -1529,9 +1319,30 @@ func (msgs Messages) DeleteTitle(Name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.DeleteTitle(Name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].DeleteTitle; f != nil {
-			return f(Name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "deleteTitle", Name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].DeleteTitle; f != nil {
+					return f(Name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "deleteTitle", Name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].DeleteTitle; f != nil {
+					return f(Name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -1544,7 +1355,7 @@ func (msgs Messages) DeleteTitle(Name string) string {
 
 // DeleteBody says "Its statistics go with it. This can't be undone."
 // in the language the app shows under cx.
-func DeleteBody(cx *core.Scope) string { return For(cx).DeleteBody() }
+func DeleteBody(cx *core.Scope) string { return textFor(cx, textDeleteBody) }
 
 // DeleteBody is the package's DeleteBody in the language of msgs.
 func (msgs Messages) DeleteBody() string { return msgs.text(textDeleteBody) }
@@ -1558,9 +1369,30 @@ func (msgs Messages) DeletedWithWarning(Name string) string {
 	if i18n.IsPseudo(msgs.lang) {
 		return i18n.Pseudo(msgs.lang, Messages{lang: Source, mark: true}.DeletedWithWarning(Name))
 	}
+	s := supplied.Load()
 	for lang := msgs.lang; ; lang = i18n.Parent(lang) {
-		if f := supplied[lang].DeletedWithWarning; f != nil {
-			return f(Name)
+		if lang != "" {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(lang, msgs.hc, "deletedWithWarning", Name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[lang].DeletedWithWarning; f != nil {
+					return f(Name)
+				}
+			}
+		} else {
+			if msgs.overlay != nil {
+				if t, ok := msgs.overlay.Format(Source, msgs.hc, "deletedWithWarning", Name); ok {
+					return t
+				}
+			}
+			if s != nil {
+				if f := (*s)[Source].DeletedWithWarning; f != nil {
+					return f(Name)
+				}
+			}
 		}
 		switch lang {
 		case "", "en":
@@ -1573,77 +1405,77 @@ func (msgs Messages) DeletedWithWarning(Name string) string {
 
 // Ok says "OK"
 // in the language the app shows under cx.
-func Ok(cx *core.Scope) string { return For(cx).Ok() }
+func Ok(cx *core.Scope) string { return textFor(cx, textOk) }
 
 // Ok is the package's Ok in the language of msgs.
 func (msgs Messages) Ok() string { return msgs.text(textOk) }
 
 // Delete says "Delete"
 // in the language the app shows under cx.
-func Delete(cx *core.Scope) string { return For(cx).Delete() }
+func Delete(cx *core.Scope) string { return textFor(cx, textDelete) }
 
 // Delete is the package's Delete in the language of msgs.
 func (msgs Messages) Delete() string { return msgs.text(textDelete) }
 
 // Cancel says "Cancel"
 // in the language the app shows under cx.
-func Cancel(cx *core.Scope) string { return For(cx).Cancel() }
+func Cancel(cx *core.Scope) string { return textFor(cx, textCancel) }
 
 // Cancel is the package's Cancel in the language of msgs.
 func (msgs Messages) Cancel() string { return msgs.text(textCancel) }
 
 // Deleting says "Deleting…"
 // in the language the app shows under cx.
-func Deleting(cx *core.Scope) string { return For(cx).Deleting() }
+func Deleting(cx *core.Scope) string { return textFor(cx, textDeleting) }
 
 // Deleting is the package's Deleting in the language of msgs.
 func (msgs Messages) Deleting() string { return msgs.text(textDeleting) }
 
 // AutoTracked says "Added automatically"
 // in the language the app shows under cx.
-func AutoTracked(cx *core.Scope) string { return For(cx).AutoTracked() }
+func AutoTracked(cx *core.Scope) string { return textFor(cx, textAutoTracked) }
 
 // AutoTracked is the package's AutoTracked in the language of msgs.
 func (msgs Messages) AutoTracked() string { return msgs.text(textAutoTracked) }
 
 // AutoTrackedHint says "Umapp's server adds the tracker to this website's pages through Cloudflare, so there is nothing to embed."
 // in the language the app shows under cx.
-func AutoTrackedHint(cx *core.Scope) string { return For(cx).AutoTrackedHint() }
+func AutoTrackedHint(cx *core.Scope) string { return textFor(cx, textAutoTrackedHint) }
 
 // AutoTrackedHint is the package's AutoTrackedHint in the language of msgs.
 func (msgs Messages) AutoTrackedHint() string { return msgs.text(textAutoTrackedHint) }
 
 // NoDataYetAutoHint says "Visit the website once."
 // in the language the app shows under cx.
-func NoDataYetAutoHint(cx *core.Scope) string { return For(cx).NoDataYetAutoHint() }
+func NoDataYetAutoHint(cx *core.Scope) string { return textFor(cx, textNoDataYetAutoHint) }
 
 // NoDataYetAutoHint is the package's NoDataYetAutoHint in the language of msgs.
 func (msgs Messages) NoDataYetAutoHint() string { return msgs.text(textNoDataYetAutoHint) }
 
 // FromLink says "Filled in from a link"
 // in the language the app shows under cx.
-func FromLink(cx *core.Scope) string { return For(cx).FromLink() }
+func FromLink(cx *core.Scope) string { return textFor(cx, textFromLink) }
 
 // FromLink is the package's FromLink in the language of msgs.
 func (msgs Messages) FromLink() string { return msgs.text(textFromLink) }
 
 // FromLinkHint says "Check that the endpoint is your server, then connect."
 // in the language the app shows under cx.
-func FromLinkHint(cx *core.Scope) string { return For(cx).FromLinkHint() }
+func FromLinkHint(cx *core.Scope) string { return textFor(cx, textFromLinkHint) }
 
 // FromLinkHint is the package's FromLinkHint in the language of msgs.
 func (msgs Messages) FromLinkHint() string { return msgs.text(textFromLinkHint) }
 
 // OpenWindow says "Open Window"
 // in the language the app shows under cx.
-func OpenWindow(cx *core.Scope) string { return For(cx).OpenWindow() }
+func OpenWindow(cx *core.Scope) string { return textFor(cx, textOpenWindow) }
 
 // OpenWindow is the package's OpenWindow in the language of msgs.
 func (msgs Messages) OpenWindow() string { return msgs.text(textOpenWindow) }
 
 // ChooseWebsite says "Choose a website to see its visitors."
 // in the language the app shows under cx.
-func ChooseWebsite(cx *core.Scope) string { return For(cx).ChooseWebsite() }
+func ChooseWebsite(cx *core.Scope) string { return textFor(cx, textChooseWebsite) }
 
 // ChooseWebsite is the package's ChooseWebsite in the language of msgs.
 func (msgs Messages) ChooseWebsite() string { return msgs.text(textChooseWebsite) }

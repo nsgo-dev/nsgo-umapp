@@ -1,8 +1,8 @@
 name: Release
 
-# Publishes a GitHub release when a version tag is pushed. A maintainer sets apps/umapp/nsgo.yaml's version, rewrites CHANGELOG.md as `## [X.Y.Z] - YYYY-MM-DD` from the changelog.d/ fragments and deletes them, merges that to main, then pushes the tag vX.Y.Z on main's commit. This workflow refuses a tag that is not on main, does not match apps/umapp/nsgo.yaml, leaves fragments in changelog.d/ or has no changelog section, builds the macOS app against the NSGo commit apps/umapp/go.mod pins, signs the installers with the NSGO_UPDATES_KEY secret for the appcasts, and publishes the section as the release's notes.
+# Publishes a GitHub release when a version tag is pushed. A maintainer sets apps/umapp/nsgo.yaml's version, rewrites CHANGELOG.md as `## [X.Y.Z] - YYYY-MM-DD` from the changelog.d/ fragments and deletes them, merges that to main, then pushes the tag vX.Y.Z on main's commit. This workflow refuses a tag that is not on main, does not match apps/umapp/nsgo.yaml, leaves fragments in changelog.d/ or has no changelog section, builds the macOS app against the NSGo version apps/umapp/go.mod pins, signs the update manifest and the appcasts with the NSGO_UPDATES_KEY secret, and publishes the section as the release's notes, which the update prompt shows too.
 #
-# Assets upload one at a time: the install scripts of the systems the release has installers for, each installer followed by its checksum, then the appcasts the apps check for updates. The release page lists them by name whatever the order.
+# Assets upload one at a time: the install scripts of the systems the release has installers for, each installer followed by its checksum, then the update manifest the apps check and the appcasts versions built with NSGo 0.6 or earlier check. The release page lists them by name whatever the order.
 
 on:
   push:
@@ -79,10 +79,10 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "$NSGO_UPDATES_KEY" ]; then
-            echo "::error::Set the NSGO_UPDATES_KEY secret to the secret key of apps/umapp/nsgo.yaml's updates.key, which signs the appcasts."
+            echo "::error::Set the NSGO_UPDATES_KEY secret to the secret key of apps/umapp/nsgo.yaml's updates.key, which signs the update manifest and appcasts."
             exit 1
           fi
-          go tool nsgo build -target macos_arm64
+          go tool nsgo build -target macos_arm64 -release-notes "$RUNNER_TEMP/notes.md"
       - name: Publish the release
         working-directory: nsgo-umapp/apps/umapp/dist/releases
         env:
@@ -96,20 +96,22 @@ jobs:
           installers=()
           for file in *; do
             case "$file" in
-              install.* | *.sha256 | appcast-*.xml) ;;
+              install.* | *.sha256 | appcast-*.xml | nsgo-update*) ;;
               *) [ -f "$file" ] && installers+=("$file" "$file.sha256") ;;
             esac
           done
           if compgen -G '*-macos-*' > /dev/null || compgen -G '*-linux-*' > /dev/null; then scripts+=(install.sh); fi
           if compgen -G '*-windows-*' > /dev/null; then scripts+=(install.ps1); fi
           assets=(${scripts[@]+"${scripts[@]}"} "${installers[@]}")
+          assets+=(nsgo-update.yaml)
+          for file in nsgo-update-notes-*.md; do if [ -f "$file" ]; then assets+=("$file"); fi; done
           assets+=(appcast-*.xml)
           for file in "${assets[@]}"; do
             [ -f "$file" ] || { echo "::error::apps/umapp/dist/releases has no $file."; exit 1; }
           done
           prerelease=false
           case "$VERSION" in *-*) prerelease=true ;; esac
-          # A draft until every asset is up, so releases/latest never lacks the install scripts or appcasts.
+          # A draft until every asset is up, so releases/latest never lacks the install scripts or update feeds.
           gh release create "$GITHUB_REF_NAME" --draft --verify-tag --prerelease="$prerelease" --title "Umapp $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
           for file in "${assets[@]}"; do
             gh release upload "$GITHUB_REF_NAME" "$file"

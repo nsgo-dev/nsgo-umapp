@@ -16,7 +16,7 @@ build:
   targets: [macos_arm64, ios]
 
 release:
-  github: oneo-me/nsgo-umapp
+  github: nsgo-dev/nsgo-umapp
 
 updates:
   key: 0aaFCIFvpg/Lm7fDyNVezBTI3qPbxewe2QXjUYkaRBE=
