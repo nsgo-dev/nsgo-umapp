@@ -65,7 +65,7 @@ function socialCard({ name, locale, title, lede, titleStyle }) {
     </div>
     <div class="shot one"><img src="data:image/png;base64,${shot(`macos-list-${locale}-dark`)}" alt=""></div>
     <div class="shot two"><img src="data:image/png;base64,${shot(`macos-site-${locale}-dark`)}" alt=""></div>
-    <div class="foot">oneo-me/nsgo-umapp · MIT</div>`,
+    <div class="foot">nsgo-dev/nsgo-umapp · MIT</div>`,
     `
     .glow { position: absolute; left: 420px; top: -260px; width: 1000px; height: 900px;
       background: radial-gradient(closest-side, rgb(34 197 94 / 20%), transparent 70%); }

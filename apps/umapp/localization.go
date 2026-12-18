@@ -3,7 +3,7 @@ package main
 import (
 	"github.com/nsgo-dev/nsgo/core"
 
-	"github.com/oneo-me/umapp/locales"
+	"github.com/nsgo-dev/nsgo-umapp/apps/umapp/locales"
 )
 
 func (a *app) msgs() locales.Messages {

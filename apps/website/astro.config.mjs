@@ -8,7 +8,7 @@ import tailwindcss from '@tailwindcss/vite';
 // BASE_PATH. The dev server stays at / for convenience, and may read the
 // screenshots the repository root keeps for the README too.
 const production = process.env.NODE_ENV === 'production';
-const site = process.env.SITE_URL ?? 'https://oneo-me.github.io';
+const site = process.env.SITE_URL ?? 'https://nsgo-dev.github.io';
 const base = process.env.BASE_PATH ?? (production ? '/nsgo-umapp/' : '/');
 
 export default defineConfig({
