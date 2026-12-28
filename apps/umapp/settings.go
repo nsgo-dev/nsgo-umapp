@@ -34,13 +34,11 @@ func (a *app) settingsContent(cx *core.Scope) core.Node {
 // pageHeader is the bar of a page under the list: the way back, and the page's title.
 func (a *app) pageHeader(cx *core.Scope, text string) core.Node {
 	tr := msgsOf(cx)
-	colors := ui.ColorsOf(cx)
-	title := oneLine(ui.Text(text, 13, ui.Semibold, colors.Text))
+	title := oneLine(styled(text, 13, ui.Semibold, core.ColorText))
 	title.Role = core.RoleHeader
 	title.Style = title.Style.Merge(core.Style{FlexGrow: 1, TextAlign: core.TextAlignCenter})
 	return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 4,
-		Padding: core.All(gutter), Borders: core.Edges{Bottom: 1}, FlexShrink: core.NoShrink},
-		StyleFunc: func() core.Style { return core.Style{BorderColor: colors.Line()} },
+		Padding: core.All(gutter), Borders: core.Edges{Bottom: 1}, BorderColor: ui.ColorLine, FlexShrink: core.NoShrink},
 		Children: []core.Node{
 			ui.IconButton{Icon: lucide.ChevronLeft, Label: tr.Websites(), TestID: "back", OnPress: a.back},
 			title,
@@ -50,13 +48,12 @@ func (a *app) pageHeader(cx *core.Scope, text string) core.Node {
 
 func (a *app) settingsBody(cx *core.Scope, connected bool) []core.Node {
 	tr := msgsOf(cx)
-	colors := ui.ColorsOf(cx)
 	var nodes []core.Node
 	if !connected {
 		nodes = append(nodes, column(4,
-			a.mark(cx),
-			ui.Text(tr.ConnectTitle(), 17, ui.Semibold, colors.Text),
-			core.Text{Content: tr.ConnectBody(), Style: core.Style{FontSize: 12, LineHeight: 17}, StyleFunc: ui.Colored(colors.Muted)},
+			a.mark(),
+			styled(tr.ConnectTitle(), 17, ui.Semibold, core.ColorText),
+			core.Text{Content: tr.ConnectBody(), Style: core.Style{FontSize: 12, LineHeight: 17, Color: core.ColorTextMuted}},
 		))
 	}
 	if !connected {
@@ -294,16 +291,14 @@ func (a *app) save() {
 	a.connect()
 }
 
-func (a *app) mark(cx *core.Scope) core.Node {
-	colors := ui.ColorsOf(cx)
+func (a *app) mark() core.Node {
 	bars := make([]core.Node, 0, 3)
 	for _, h := range []core.Points{10, 16, 22} {
-		bars = append(bars, core.View{Style: core.Style{Width: core.Pt(6), Height: core.Pt(h), CornerRadius: 3},
-			StyleFunc: ui.Filled(func() core.Color { return core.RGB(0xffffff) })})
+		bars = append(bars, core.View{Style: core.Style{Width: core.Pt(6), Height: core.Pt(h), CornerRadius: 3,
+			Background: core.RGB(0xffffff)}})
 	}
 	return core.View{Style: core.Style{Direction: core.Row, Width: core.Pt(44), Height: core.Pt(44), CornerRadius: 11,
 		Padding: core.All(9), Gap: 4, JustifyContent: core.JustifyCenter, AlignItems: core.AlignEnd,
-		AlignSelf: core.AlignStart, Margin: core.Edges{Bottom: 12}},
-		StyleFunc: ui.Filled(colors.AccentFill),
-		Children:  bars}
+		AlignSelf: core.AlignStart, Margin: core.Edges{Bottom: 12}, Background: ui.ColorAccentFill},
+		Children: bars}
 }

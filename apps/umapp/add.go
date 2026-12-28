@@ -68,7 +68,7 @@ func (a *app) cloudflareSection(cx *core.Scope) core.Node {
 				if a.cfChosen != domain {
 					return core.Group(nil)
 				}
-				return ui.Icon(lucide.Check, 14, ui.ColorsOf(cx).Accent)
+				return glyph(lucide.Check, 14, core.ColorAccent)
 			})})
 	}
 	if len(rows) == 0 {

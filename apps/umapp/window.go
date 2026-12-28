@@ -29,15 +29,14 @@ func (a *app) windowRoot(cx *core.Scope) core.Node {
 	if desktop.IsAvailable(cx) {
 		desktop.SetTitleBar(cx, desktop.TitleBarHidden, ui.HeaderHeight)
 	}
-	colors := ui.ColorsOf(cx)
 	return core.View{TestID: "window", Style: ui.FillRest, StyleFunc: func() core.Style {
-		return core.Style{Background: ui.Chrome(cx), Color: colors.Text()}
+		return core.Style{Background: ui.Chrome(cx), Color: core.ColorText}
 	}, Children: []core.Node{a.windowBar(cx), a.windowCard(cx)}}
 }
 
 // windowBar is the title bar, which drags the window: the range after the window's controls, the app's name at the center, and the panel's tools at the end.
 func (a *app) windowBar(cx *core.Scope) core.Node {
-	name := oneLine(ui.Text(msgsOf(cx).AppName(), 13, ui.Semibold, ui.ColorsOf(cx).Text))
+	name := oneLine(styled(msgsOf(cx).AppName(), 13, ui.Semibold, core.ColorText))
 	name.Role, name.TestID = core.RoleHeader, "window-name"
 	title := core.View{Style: core.Style{Position: core.Absolute, Top: core.Pt(0), Bottom: core.Pt(0), Left: core.Pt(0), Right: core.Pt(0),
 		AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, PointerEvents: core.PointerEventsNone},
@@ -53,14 +52,13 @@ func (a *app) windowBar(cx *core.Scope) core.Node {
 		Children: []core.Node{
 			title,
 			a.region(a.windowRangeKey, a.windowRange),
-			ui.Spacer{},
+			core.Spacer(),
 			a.region(a.windowRangeKey, a.windowActions),
 		}}
 }
 
 // windowCard floats the sidebar and the page on the window's chrome, as a rounded card with an edge and a shadow.
 func (a *app) windowCard(cx *core.Scope) core.Node {
-	colors := ui.ColorsOf(cx)
 	content := core.View{Style: ui.FillRest.Merge(core.Style{Direction: core.Row, CornerRadius: cardRadius, Overflow: core.Hidden}),
 		Children: []core.Node{
 			a.region(a.sidebarKey, a.windowSidebar),
@@ -68,11 +66,9 @@ func (a *app) windowCard(cx *core.Scope) core.Node {
 				Children: []core.Node{a.region(a.pageKey, a.windowContent)}},
 		}}
 	return core.View{TestID: "window-card", Style: ui.FillRest.Merge(core.Style{CornerRadius: cardRadius,
-		Margin: core.Edges{Left: cardInset, Right: cardInset, Bottom: cardInset}}),
-		StyleFunc: func() core.Style {
-			return core.Style{Background: ui.Alpha(colors.Background(), 0.9), OutlineWidth: 1, OutlineColor: colors.Line(),
-				Shadows: []core.BoxShadow{ui.Shadow(0, 1, 2, 0, ui.Black(0.05)), ui.Shadow(0, 4, 16, 0, ui.Black(0.07))}}
-		},
+		Margin:     core.Edges{Left: cardInset, Right: cardInset, Bottom: cardInset},
+		Background: ui.Alpha(core.ColorBackground, 0.9), OutlineWidth: 1, OutlineColor: ui.ColorLine,
+		Shadows: []core.BoxShadow{ui.Shadow(0, 1, 2, 0, ui.Black(0.05)), ui.Shadow(0, 4, 16, 0, ui.Black(0.07))}}),
 		Children: []core.Node{content}}
 }
 
@@ -91,7 +87,6 @@ func (a *app) windowSidebar(cx *core.Scope) core.Node {
 	if !a.configured() {
 		return core.Group(nil)
 	}
-	colors := ui.ColorsOf(cx)
 	var list core.Node
 	if len(a.sites) == 0 {
 		list = core.View{Style: core.Style{FlexGrow: 1, Padding: core.All(gutter - inset)}, Children: []core.Node{a.list(cx)}}
@@ -103,9 +98,8 @@ func (a *app) windowSidebar(cx *core.Scope) core.Node {
 		list = ui.ScrollView{Style: ui.FillRest, TestID: "window-sites", EdgeColor: edgeColor(cx),
 			ContentStyle: core.Style{Gap: 1, Padding: core.All(gutter - inset)}, Children: rows}
 	}
-	return core.View{Style: core.Style{Width: core.Pt(sidebarWidth), MinWidth: core.Pt(sidebarWidth), FlexShrink: core.NoShrink, Borders: core.Edges{Right: 1}},
-		StyleFunc: func() core.Style { return core.Style{BorderColor: colors.Line()} },
-		Children:  []core.Node{list}}
+	return core.View{Style: core.Style{Width: core.Pt(sidebarWidth), MinWidth: core.Pt(sidebarWidth), FlexShrink: core.NoShrink, Borders: core.Edges{Right: 1}, BorderColor: ui.ColorLine},
+		Children: []core.Node{list}}
 }
 
 func (a *app) sidebarSite(cx *core.Scope, s *site) core.Node {
@@ -184,13 +178,11 @@ func (a *app) windowContent(cx *core.Scope) core.Node {
 
 // chooseWebsite fills the window's page while no website's is open.
 func (a *app) chooseWebsite(cx *core.Scope) core.Node {
-	colors := ui.ColorsOf(cx)
 	return core.View{Style: core.Style{FlexGrow: 1, AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter, Gap: 10, Padding: core.All(24)},
 		TestID: "choose-website",
 		Children: []core.Node{
-			ui.Icon(lucide.MousePointerClick, 28, colors.Faint),
-			core.Text{Content: msgsOf(cx).ChooseWebsite(), Style: core.Style{FontSize: 13, TextAlign: core.TextAlignCenter},
-				StyleFunc: ui.Colored(colors.Muted)},
+			glyph(lucide.MousePointerClick, 28, ui.ColorFaint),
+			core.Text{Content: msgsOf(cx).ChooseWebsite(), Style: core.Style{FontSize: 13, TextAlign: core.TextAlignCenter, Color: core.ColorTextMuted}},
 		}}
 }
 

@@ -299,29 +299,215 @@ var keyOfText = [numTexts]string{
 	"chooseWebsite",
 }
 
-// textsEn are the messages without arguments in en.
-var textsEn = i18n.NewTexts("UmappUmappConnect to UmamiYour websites and their visitors at a glance. Create an API key in Umami under Settings → API keys, and paste it here.SettingsAccountAccountsAdd AccountAPI endpointUmami Cloud's, or your own server's address.API keyConnectSaveChecking the key…DisconnectGeneralLanguageSystemCheck for Updates…Open at loginVisitors onlineShow by the menu bar icon how many people are on your websites now.Share usage statisticsSend Umapp anonymous counts of the pages you open, never your websites or key.WebsitesOrderQuitPaste an API key.Visitorsby visitorsby viewsby nameMost Visitors FirstMost Views FirstBy NameViewsCouldn't load your websitesTry againNo websites yetAdd a website and embed its tracking code: its visitors show up here.24H7D30D90DRefreshSettingsOpen in UmamiOpen websiteVisitsViews per visitBounce rateVisit durationPagesReferrersCountriesAllNothing in this rangeVisitors and views by hourVisitors and views by dayvisitorvisitorsviewviewsnew—Add websiteNameDomainAddAdding…Tracking codePaste it into the <head> of every page of the website.CopyCopiedNext comes the tracking code to put on the website.On CloudflareCounted from the moment it's added, with nothing to put on the website.Run bun run deploy with a Cloudflare token to add the websites of your Cloudflare accounts here.Another websiteLoading…Website settingsSaving…InstallationReceiving dataNo data yetPut the tracking code on the website, then visit it.Checking…Check againDelete websiteIts statistics go with it. This can't be undone.OKDeleteCancelDeleting…Added automaticallyUmapp's server adds the tracker to this website's pages through Cloudflare, so there is nothing to embed.Visit the website once.Filled in from a linkCheck that the endpoint is your server, then connect.Open WindowChoose a website to see its visitors.",
-	[]uint16{
-		5, 5, 16, 120, 8, 7, 8, 11, 12, 44, 7, 7, 4, 19, 10, 7,
-		8, 6, 20, 13, 15, 67, 22, 78, 8, 5, 4, 17, 8, 11, 8, 7,
-		19, 16, 7, 5, 27, 9, 15, 69, 3, 2, 3, 3, 7, 8, 13, 12,
-		6, 15, 11, 14, 5, 9, 9, 3, 21, 26, 25, 7, 8, 4, 5, 3,
-		3, 11, 4, 6, 3, 9, 13, 54, 4, 6, 51, 13, 71, 96, 15, 10,
-		16, 9, 12, 14, 11, 52, 11, 11, 14, 48, 2, 6, 6, 11, 19, 105,
-		23, 21, 53, 11, 37,
-	})
+// textsEn are the messages without arguments in en, one a line.
+var textsEn = i18n.NewTextLines(`
+Umapp
+Umapp
+Connect to Umami
+Your websites and their visitors at a glance. Create an API key in Umami under Settings → API keys, and paste it here.
+Settings
+Account
+Accounts
+Add Account
+API endpoint
+Umami Cloud's, or your own server's address.
+API key
+Connect
+Save
+Checking the key…
+Disconnect
+General
+Language
+System
+Check for Updates…
+Open at login
+Visitors online
+Show by the menu bar icon how many people are on your websites now.
+Share usage statistics
+Send Umapp anonymous counts of the pages you open, never your websites or key.
+Websites
+Order
+Quit
+Paste an API key.
+Visitors
+by visitors
+by views
+by name
+Most Visitors First
+Most Views First
+By Name
+Views
+Couldn't load your websites
+Try again
+No websites yet
+Add a website and embed its tracking code: its visitors show up here.
+24H
+7D
+30D
+90D
+Refresh
+Settings
+Open in Umami
+Open website
+Visits
+Views per visit
+Bounce rate
+Visit duration
+Pages
+Referrers
+Countries
+All
+Nothing in this range
+Visitors and views by hour
+Visitors and views by day
+visitor
+visitors
+view
+views
+new
+—
+Add website
+Name
+Domain
+Add
+Adding…
+Tracking code
+Paste it into the <head> of every page of the website.
+Copy
+Copied
+Next comes the tracking code to put on the website.
+On Cloudflare
+Counted from the moment it's added, with nothing to put on the website.
+Run bun run deploy with a Cloudflare token to add the websites of your Cloudflare accounts here.
+Another website
+Loading…
+Website settings
+Saving…
+Installation
+Receiving data
+No data yet
+Put the tracking code on the website, then visit it.
+Checking…
+Check again
+Delete website
+Its statistics go with it. This can't be undone.
+OK
+Delete
+Cancel
+Deleting…
+Added automatically
+Umapp's server adds the tracker to this website's pages through Cloudflare, so there is nothing to embed.
+Visit the website once.
+Filled in from a link
+Check that the endpoint is your server, then connect.
+Open Window
+Choose a website to see its visitors.
+`)
 
-// textsZhHans are the messages without arguments in zh-Hans.
-var textsZhHans = i18n.NewTexts("UmappUmapp连接到 Umami一眼看清网站与访客。在 Umami 的设置 → API 密钥中创建密钥，粘贴到这里。设置账户账户添加账户API 地址Umami Cloud，或你自己的服务器地址。API 密钥连接保存正在检查密钥…断开通用语言跟随系统检查更新…开机时启动在线访客在菜单栏显示当前有多少人在浏览网站。分享使用统计向 Umapp 匿名发送你打开了哪些页面，不含你的网站和密钥。网站排序退出请粘贴 API 密钥。访客按访客按浏览按名称访客多的在前浏览多的在前按名称浏览无法加载网站重试还没有网站添加网站并嵌入跟踪代码后，访客就会显示在这里。24H7D30D90D刷新设置在 Umami 中打开打开网站访问每次访问浏览跳出率访问时长页面来源国家/地区全部这段时间没有数据按小时的访客与浏览按天的访客与浏览位访客位访客次浏览次浏览新—添加网站名称域名添加正在添加…跟踪代码粘贴到网站每个页面的 <head> 中。复制已复制添加后会给出要放到网站上的跟踪代码。Cloudflare 上的网站添加后立即开始统计，网站上无需放任何代码。用 Cloudflare Token 运行 bun run deploy 后，这里就能添加你各个 Cloudflare 账号里的网站。其他网站正在读取…网站设置正在保存…安装状态正在接收数据还没有收到数据把跟踪代码放到网站上，然后访问一次。正在检测…重新检测删除网站它的统计数据会一并删除，且无法恢复。好删除取消正在删除…已自动添加Umapp 服务端通过 Cloudflare 给这个网站的页面自动加上了跟踪代码，无需手动嵌入。访问一次网站即可。已从链接填入确认地址是你自己的服务器后再连接。打开窗口选择一个网站，查看它的访客。",
-	[]uint16{
-		5, 5, 15, 100, 6, 6, 6, 12, 10, 47, 10, 6, 6, 21, 6, 6,
-		6, 12, 15, 15, 12, 54, 18, 79, 6, 6, 6, 23, 6, 9, 9, 9,
-		18, 18, 9, 6, 18, 6, 15, 69, 3, 2, 3, 3, 6, 6, 19, 12,
-		6, 18, 9, 12, 6, 6, 13, 6, 24, 27, 24, 9, 9, 9, 9, 3,
-		3, 12, 6, 6, 6, 15, 12, 44, 6, 9, 54, 23, 63, 109, 12, 15,
-		12, 15, 12, 18, 21, 54, 15, 12, 12, 54, 3, 6, 6, 15, 15, 108,
-		27, 18, 51, 12, 42,
-	})
+// textsZhHans are the messages without arguments in zh-Hans, one a line.
+var textsZhHans = i18n.NewTextLines(`
+Umapp
+Umapp
+连接到 Umami
+一眼看清网站与访客。在 Umami 的设置 → API 密钥中创建密钥，粘贴到这里。
+设置
+账户
+账户
+添加账户
+API 地址
+Umami Cloud，或你自己的服务器地址。
+API 密钥
+连接
+保存
+正在检查密钥…
+断开
+通用
+语言
+跟随系统
+检查更新…
+开机时启动
+在线访客
+在菜单栏显示当前有多少人在浏览网站。
+分享使用统计
+向 Umapp 匿名发送你打开了哪些页面，不含你的网站和密钥。
+网站
+排序
+退出
+请粘贴 API 密钥。
+访客
+按访客
+按浏览
+按名称
+访客多的在前
+浏览多的在前
+按名称
+浏览
+无法加载网站
+重试
+还没有网站
+添加网站并嵌入跟踪代码后，访客就会显示在这里。
+24H
+7D
+30D
+90D
+刷新
+设置
+在 Umami 中打开
+打开网站
+访问
+每次访问浏览
+跳出率
+访问时长
+页面
+来源
+国家/地区
+全部
+这段时间没有数据
+按小时的访客与浏览
+按天的访客与浏览
+位访客
+位访客
+次浏览
+次浏览
+新
+—
+添加网站
+名称
+域名
+添加
+正在添加…
+跟踪代码
+粘贴到网站每个页面的 <head> 中。
+复制
+已复制
+添加后会给出要放到网站上的跟踪代码。
+Cloudflare 上的网站
+添加后立即开始统计，网站上无需放任何代码。
+用 Cloudflare Token 运行 bun run deploy 后，这里就能添加你各个 Cloudflare 账号里的网站。
+其他网站
+正在读取…
+网站设置
+正在保存…
+安装状态
+正在接收数据
+还没有收到数据
+把跟踪代码放到网站上，然后访问一次。
+正在检测…
+重新检测
+删除网站
+它的统计数据会一并删除，且无法恢复。
+好
+删除
+取消
+正在删除…
+已自动添加
+Umapp 服务端通过 Cloudflare 给这个网站的页面自动加上了跟踪代码，无需手动嵌入。
+访问一次网站即可。
+已从链接填入
+确认地址是你自己的服务器后再连接。
+打开窗口
+选择一个网站，查看它的访客。
+`)
 
 // texts returns the messages without arguments in lang, nil for a
 // language the catalog lacks.

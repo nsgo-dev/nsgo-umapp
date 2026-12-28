@@ -82,7 +82,7 @@ jobs:
             echo "::error::Set the NSGO_UPDATES_KEY secret to the secret key of apps/umapp/nsgo.yaml's updates.key, which signs the update manifest and appcasts."
             exit 1
           fi
-          go tool nsgo build -target macos_arm64 -release-notes "$RUNNER_TEMP/notes.md"
+          go tool nsgo build -target macos_arm64 -sign - -release-notes "$RUNNER_TEMP/notes.md"
       - name: Publish the release
         working-directory: nsgo-umapp/apps/umapp/dist/releases
         env:
