@@ -85,7 +85,7 @@ cd apps/umapp
 go tool nsgo dev
 go tool nsgo dev -target ios_simulator
 go tool nsgo dev -target ios
-go tool nsgo build
+go tool nsgo build -sign -
 GOWORK=off go test ./...
 ```
 

@@ -49,16 +49,32 @@ func oneLine(t core.Text) core.Text {
 	return t
 }
 
-func body(cx *core.Scope, text string) core.Text {
-	return oneLine(ui.Text(text, 13, ui.Regular, ui.ColorsOf(cx).Text))
+// styled is text of a size, weight and color.
+func styled(content string, size core.Points, weight core.FontWeight, color core.Color) core.Text {
+	return core.Text{Content: content, Style: core.Style{FontSize: size, FontWeight: weight, Color: color}}
 }
 
-func caption(cx *core.Scope, text string) core.Text {
-	return oneLine(ui.Text(text, 12, ui.Regular, ui.ColorsOf(cx).Muted))
+// colored is t in a color that changes.
+func colored(t core.Text, color func() core.Color) core.Text {
+	t.StyleFunc = func() core.Style { return core.Style{Color: color()} }
+	return t
 }
 
-func muted(cx *core.Scope, text string, size core.Points) core.Text {
-	return ui.Text(text, size, ui.Regular, ui.ColorsOf(cx).Muted)
+// tabular is t with figures of one width, for values that change.
+func tabular(t core.Text) core.Text {
+	t.Style.FontVariant = core.FontTabularNums
+	return t
 }
 
-func constant(s string) func() string { return func() string { return s } }
+// glyph is an icon size points square in a color.
+func glyph(svg func() *core.SVG, size core.Points, color core.Color) core.Icon {
+	return core.Icon{SVG: svg(), Style: core.Style{Width: core.Pt(size), Height: core.Pt(size), Color: color}}
+}
+
+func caption(text string) core.Text { return oneLine(muted(text, 12)) }
+
+func muted(text string, size core.Points) core.Text {
+	return styled(text, size, ui.Regular, core.ColorTextMuted)
+}
+
+func constant[T any](v T) func() T { return func() T { return v } }

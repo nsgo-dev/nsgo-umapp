@@ -32,18 +32,17 @@ func (a *app) detail(cx *core.Scope, s *site) core.Node { return a.detailView(cx
 // detailView is a site's page under the list's bar: in the panel one column with the way back, in the window (wide) its breakdowns side by side, wrapping as the window narrows.
 func (a *app) detailView(cx *core.Scope, s *site, wide bool) core.Node {
 	tr := msgsOf(cx)
-	colors := ui.ColorsOf(cx)
 	breakdowns := []core.Node{
 		breakdown(cx, tr.Pages(), tr.Views(), "path", s.pages, a.liveOf(s, s.livePages), s.detailGen == a.gen && s.pages == nil && s.detailErr == nil, nil),
 		breakdown(cx, tr.Referrers(), tr.Visitors(), "referrer", s.referrers, nil, s.pages == nil && s.detailErr == nil,
 			func(x string) core.Node { return favicon(cx, x, 14) }),
 		breakdown(cx, tr.Countries(), tr.Visitors(), "country", s.countries, a.liveOf(s, s.liveCountries), s.pages == nil && s.detailErr == nil, flag),
 	}
-	name := oneLine(ui.Text(s.Name, 17, ui.Semibold, colors.Text))
+	name := oneLine(styled(s.Name, 17, ui.Semibold, core.ColorText))
 	name.Role = core.RoleHeader
 	heading := row(8, name, a.liveBadge(cx, s.active, true))
 	heading.Style.FlexShrink = core.Shrink(1)
-	title := []core.Node{favicon(cx, s.Domain, 28), heading, ui.Spacer{}}
+	title := []core.Node{favicon(cx, s.Domain, 28), heading, core.Spacer()}
 	if !wide {
 		title = append([]core.Node{ui.IconButton{Icon: lucide.ChevronLeft, Label: tr.Websites(), TestID: "back", OnPress: a.back}}, title...)
 	}
@@ -52,7 +51,7 @@ func (a *app) detailView(cx *core.Scope, s *site, wide bool) core.Node {
 		a.tagFilter(cx, s),
 		a.metricsGrid(cx, a.shown(s)),
 		a.chart(cx, a.shown(s)),
-		a.detailError(cx, s),
+		a.detailError(s),
 	}
 	if wide {
 		for i, b := range breakdowns {
@@ -76,13 +75,12 @@ func (a *app) liveOf(s *site, live []metric) []metric {
 	return live
 }
 
-func (a *app) detailError(cx *core.Scope, s *site) core.Node {
+func (a *app) detailError(s *site) core.Node {
 	if s.detailErr == nil {
 		return core.Group(nil)
 	}
-	colors := ui.ColorsOf(cx)
-	return row(6, ui.Icon(lucide.CircleAlert, 14, colors.Danger),
-		core.Text{Content: s.detailErr.Error(), Style: core.Style{FontSize: 12, FlexGrow: 1}, StyleFunc: ui.Colored(colors.Muted)})
+	return row(6, glyph(lucide.CircleAlert, 14, core.ColorDanger),
+		core.Text{Content: s.detailErr.Error(), Style: core.Style{FontSize: 12, FlexGrow: 1, Color: core.ColorTextMuted}})
 }
 
 // tagFilter lists the site's tags, each with its visitors, of which
@@ -111,27 +109,26 @@ func (a *app) tagFilter(cx *core.Scope, s *site) core.Node {
 // events, with its visitors when known (n >= 0), after those online now
 // where there are any. Pressing the chosen one shows all events again.
 func (a *app) tagChip(cx *core.Scope, label, tag string, n num, now int) core.Node {
-	colors := ui.ColorsOf(cx)
 	on := live(a, func() bool { return a.tag == tag })
 	ink := func() core.Color {
 		if on() {
-			return colors.OnAccent()
+			return core.ColorAccentText
 		}
-		return colors.Text()
+		return core.ColorText
 	}
-	children := []core.Node{oneLine(ui.Text(label, 12, ui.Regular, ink))}
+	children := []core.Node{oneLine(colored(styled(label, 12, ui.Regular, 0), ink))}
 	quiet := func() core.Color {
 		if on() {
-			return ui.Alpha(colors.OnAccent(), 0.75)
+			return ui.Alpha(core.ColorAccentText, 0.75)
 		}
-		return colors.Muted()
+		return core.ColorTextMuted
 	}
 	if n >= 0 || now > 0 {
 		live := func() core.Color {
 			if on() {
-				return colors.OnAccent()
+				return core.ColorAccentText
 			}
-			return colors.Up()
+			return core.ColorSuccess
 		}
 		children = append(children, onlineCount(now, n, 11, live, quiet))
 	}
@@ -147,11 +144,11 @@ func (a *app) tagChip(cx *core.Scope, label, tag string, n num, now int) core.No
 			Height: core.Pt(22), Padding: core.Symmetric(0, 8), CornerRadius: 11, BorderWidth: 1},
 		StyleFunc: func() core.Style {
 			if on() {
-				return core.Style{Background: colors.Accent(), BorderColor: colors.Accent()}
+				return core.Style{Background: core.ColorAccent, BorderColor: core.ColorAccent}
 			}
-			return core.Style{BorderColor: colors.Line(),
-				Hover:  &core.Style{Background: colors.Hover()},
-				Active: &core.Style{Background: colors.Pressed()}}
+			return core.Style{BorderColor: ui.ColorLine,
+				Hover:  &core.Style{Background: core.ColorSurfaceHover},
+				Active: &core.Style{Background: core.ColorSurfacePressed}}
 		},
 		Children: children}
 }
@@ -186,8 +183,7 @@ func (a *app) metricsGrid(cx *core.Scope, s figures) core.Node {
 }
 
 func (a *app) metricCell(cx *core.Scope, loaded bool, label, value string, cur, prev float64, worse bool) core.Node {
-	colors := ui.ColorsOf(cx)
-	inner := []core.Node{ui.Text(label, 11, ui.Regular, colors.Muted)}
+	inner := []core.Node{styled(label, 11, ui.Regular, core.ColorTextMuted)}
 	if !loaded {
 		inner = append(inner,
 			ui.SkeletonBlock{Width: core.Pt(48), Height: core.Pt(16), Style: core.Style{Margin: core.Symmetric(2, 0)}},
@@ -198,17 +194,19 @@ func (a *app) metricCell(cx *core.Scope, loaded bool, label, value string, cur, 
 		if cur != 0 || prev != 0 {
 			delta = a.delta(cx, cur, prev, worse)
 		}
-		inner = append(inner, ui.Tabular(ui.Text(value, 17, ui.Semibold, colors.Text)), delta)
+		inner = append(inner, tabular(styled(value, 17, ui.Semibold, core.ColorText)), delta)
 	}
 	return column(3, inner...)
 }
 
+// viewsColor is the chart's views, behind the visitors in the accent.
+var viewsColor = ui.Alpha(core.ColorAccent, 0.28)
+
 func (a *app) chart(cx *core.Scope, s figures) core.Node {
 	tr := msgsOf(cx)
-	colors := ui.ColorsOf(cx)
 	n := len(a.buckets)
 	if n == 0 || len(s.views) != n || len(s.visitors) != n {
-		return core.View{Style: core.Style{Height: core.Pt(150), CornerRadius: 8}, StyleFunc: ui.Filled(colors.Hover)}
+		return core.View{Style: core.Style{Height: core.Pt(150), CornerRadius: 8, Background: core.ColorSurfaceHover}}
 	}
 	views, visitors := append([]float64(nil), s.views...), append([]float64(nil), s.visitors...)
 	hi := 4.0
@@ -228,8 +226,8 @@ func (a *app) chart(cx *core.Scope, s figures) core.Node {
 	fin := ui.FinOf(cx)
 	return column(8,
 		row(12,
-			legend(cx, colors.Accent, tr.Visitors()),
-			legend(cx, func() core.Color { return ui.Alpha(colors.Accent(), 0.28) }, tr.Views()),
+			legend(core.ColorAccent, tr.Visitors()),
+			legend(viewsColor, tr.Views()),
 		),
 		plot.Plot{
 			Count:  func() int { return n },
@@ -251,22 +249,21 @@ func (a *app) chart(cx *core.Scope, s figures) core.Node {
 				return fin.Menu().Over(core.Style{Gap: 3, Padding: core.Symmetric(6, 8), CornerRadius: 8, BorderWidth: 1})
 			},
 				Children: []core.Node{
-					ui.Textf(func() string { return bucketLabel(buckets[tip.Get()], hours) }, 11, ui.Regular, colors.Muted),
-					tipValue(cx, colors.Accent, func() string { return count(visitors[tip.Get()]) }, tr.Visitors()),
-					tipValue(cx, func() core.Color { return ui.Alpha(colors.Accent(), 0.28) }, func() string { return count(views[tip.Get()]) }, tr.Views()),
+					core.Text{ContentFunc: func() string { return bucketLabel(buckets[tip.Get()], hours) },
+						Style: core.Style{FontSize: 11, FontWeight: ui.Regular, Color: core.ColorTextMuted}},
+					tipValue(core.ColorAccent, func() string { return count(visitors[tip.Get()]) }, tr.Visitors()),
+					tipValue(viewsColor, func() string { return count(views[tip.Get()]) }, tr.Views()),
 				}},
 			TestID: "chart",
 			Style:  core.Style{Height: core.Pt(150)},
 			Children: []core.Node{
-				plot.Grid{StyleFunc: func() core.Style { return core.Style{Stroke: core.PaintColor(colors.Line())} }},
+				plot.Grid{Style: core.Style{Stroke: core.PaintColor(ui.ColorLine)}},
 				plot.Bar{Value: func() []float64 { return views }, HoverDim: 0.6,
 					Corners: plot.Corners{TopLeft: 2, TopRight: 2},
-					StyleFunc: func() core.Style {
-						return core.Style{Fill: core.PaintColor(ui.Alpha(colors.Accent(), 0.28))}
-					}},
+					Style:   core.Style{Fill: core.PaintColor(viewsColor)}},
 				plot.Bar{Value: func() []float64 { return visitors }, HoverDim: 0.4,
-					Corners:   plot.Corners{TopLeft: 2, TopRight: 2},
-					StyleFunc: func() core.Style { return core.Style{Fill: core.PaintColor(colors.Accent())} }},
+					Corners: plot.Corners{TopLeft: 2, TopRight: 2},
+					Style:   core.Style{Fill: core.PaintColor(core.ColorAccent)}},
 				plot.Axis{Placement: plot.AxisBottom, TickValues: func() []float64 { return ticks.at },
 					Format: func(_ float64, i int) string {
 						if i >= 0 && i < len(ticks.labels) {
@@ -274,9 +271,7 @@ func (a *app) chart(cx *core.Scope, s figures) core.Node {
 						}
 						return ""
 					},
-					LabelStyleFunc: func() core.Style {
-						return core.Style{FontSize: 10, Color: colors.Faint()}
-					}},
+					LabelStyle: core.Style{FontSize: 10, Color: ui.ColorFaint}},
 			},
 		},
 	)
@@ -311,19 +306,19 @@ func axisTicks(n int, hours bool, buckets []time.Time) axisLabels {
 
 // tipValue is a row of the chart's tooltip: a series' key, its value at
 // the bucket under the pointer and its name.
-func tipValue(cx *core.Scope, color func() core.Color, value func() string, label string) core.Node {
-	colors := ui.ColorsOf(cx)
+func tipValue(color core.Color, value func() string, label string) core.Node {
 	return row(5,
-		core.View{Style: core.Style{Width: core.Pt(8), Height: core.Pt(8), CornerRadius: 2}, StyleFunc: ui.Filled(color)},
-		ui.Tabular(ui.Textf(value, 12, ui.Semibold, colors.Text)),
-		muted(cx, label, 11),
+		core.View{Style: core.Style{Width: core.Pt(8), Height: core.Pt(8), CornerRadius: 2, Background: color}},
+		core.Text{ContentFunc: value, Style: core.Style{FontSize: 12, FontWeight: ui.Semibold, Color: core.ColorText,
+			FontVariant: core.FontTabularNums}},
+		muted(label, 11),
 	)
 }
 
-func legend(cx *core.Scope, color func() core.Color, label string) core.Node {
+func legend(color core.Color, label string) core.Node {
 	return row(5,
-		core.View{Style: core.Style{Width: core.Pt(8), Height: core.Pt(8), CornerRadius: 2}, StyleFunc: ui.Filled(color)},
-		muted(cx, label, 11),
+		core.View{Style: core.Style{Width: core.Pt(8), Height: core.Pt(8), CornerRadius: 2, Background: color}},
+		muted(label, 11),
 	)
 }
 
@@ -332,11 +327,10 @@ func legend(cx *core.Scope, color func() core.Color, label string) core.Node {
 // misses after them.
 func breakdown(cx *core.Scope, title, unit, kind string, rows, live []metric, loading bool, icon func(x string) core.Node) core.Node {
 	tr := msgsOf(cx)
-	colors := ui.ColorsOf(cx)
 	head := core.View{Style: core.Style{Direction: core.Row},
 		Children: []core.Node{
-			core.Text{Content: title, Style: core.Style{FontSize: 11, FontWeight: ui.Medium, FlexGrow: 1}, StyleFunc: ui.Colored(colors.Faint)},
-			ui.Text(unit, 11, ui.Medium, colors.Faint),
+			core.Text{Content: title, Style: core.Style{FontSize: 11, FontWeight: ui.Medium, FlexGrow: 1, Color: ui.ColorFaint}},
+			styled(unit, 11, ui.Medium, ui.ColorFaint),
 		}}
 	var body core.Node
 	switch {
@@ -348,7 +342,7 @@ func breakdown(cx *core.Scope, title, unit, kind string, rows, live []metric, lo
 		}
 		body = column(0, sk...)
 	case len(rows) == 0:
-		body = ui.Text(tr.NothingInRange(), 12, ui.Regular, colors.Faint)
+		body = styled(tr.NothingInRange(), 12, ui.Regular, ui.ColorFaint)
 	default:
 		top := math.Max(float64(rows[0].Y), 1)
 		rows = withOnline(rows, live)
@@ -356,15 +350,14 @@ func breakdown(cx *core.Scope, title, unit, kind string, rows, live []metric, lo
 		for _, m := range rows {
 			share := float32(max(float64(m.Y), 0) / top * 100)
 			label := pathLabel(kind, m.X)
-			cells := []core.Node{oneLine(ui.Text(label, 12, ui.Regular, colors.Text))}
+			cells := []core.Node{oneLine(styled(label, 12, ui.Regular, core.ColorText))}
 			if icon != nil {
 				cells = append([]core.Node{icon(m.X)}, cells...)
 			}
-			cells = append(cells, ui.Spacer{}, onlineCount(online(live, m.X), m.Y, 12, colors.Up, colors.Muted))
+			cells = append(cells, core.Spacer(), onlineCount(online(live, m.X), m.Y, 12, constant(core.ColorSuccess), constant(core.ColorTextMuted)))
 			items = append(items, core.View{Style: core.Style{Height: core.Pt(28)}, Children: []core.Node{
 				core.View{Style: core.Style{Position: core.Absolute, Top: core.Pt(0), Bottom: core.Pt(0), Left: core.Pt(0),
-					Width: core.Pct(share), CornerRadius: 5},
-					StyleFunc: func() core.Style { return core.Style{Background: ui.Alpha(colors.Accent(), 0.1)} }},
+					Width: core.Pct(share), CornerRadius: 5, Background: ui.Alpha(core.ColorAccent, 0.1)}},
 				core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 8, FlexGrow: 1,
 					Padding: core.All(6), Height: core.Pt(28)},
 					Children: cells},
@@ -380,14 +373,14 @@ func breakdown(cx *core.Scope, title, unit, kind string, rows, live []metric, lo
 func onlineCount(now int, n num, size core.Points, live, quiet func() core.Color) core.Node {
 	var children []core.Node
 	if now > 0 {
-		children = append(children, ui.Tabular(ui.Text(count(float64(now)), size, ui.Medium, live)))
+		children = append(children, tabular(colored(styled(count(float64(now)), size, ui.Medium, 0), live)))
 	}
 	if n >= 0 {
 		total := count(float64(n))
 		if now > 0 {
 			total = "/" + total
 		}
-		children = append(children, ui.Tabular(ui.Text(total, size, ui.Regular, quiet)))
+		children = append(children, tabular(colored(styled(total, size, ui.Regular, 0), quiet)))
 	}
 	return row(0, children...)
 }
@@ -395,7 +388,6 @@ func onlineCount(now int, n num, size core.Points, live, quiet func() core.Color
 // favicon is a website's icon from the service Umami shows them from, at a
 // size, with a globe in its place until it loads and where it has none.
 func favicon(cx *core.Scope, domain string, size core.Points) core.Node {
-	colors := ui.ColorsOf(cx)
 	host := faviconHost(domain)
 	state := faviconFailed
 	if host != "" {
@@ -416,7 +408,7 @@ func favicon(cx *core.Scope, domain string, size core.Points) core.Node {
 		AlignItems: core.AlignCenter, JustifyContent: core.JustifyCenter},
 		Children: []core.Node{
 			core.Show{When: func() bool { return shown.Get() != faviconLoaded },
-				Then: func(*core.Scope) core.Node { return ui.Icon(lucide.Globe, size*0.85, colors.Faint) }},
+				Then: func(*core.Scope) core.Node { return glyph(lucide.Globe, size*0.85, ui.ColorFaint) }},
 			core.Show{When: func() bool { return shown.Get() != faviconFailed },
 				Then: func(*core.Scope) core.Node {
 					return core.Image{Source: core.ImageSource{URI: "https://icons.duckduckgo.com/ip3/" + host + ".ico"},

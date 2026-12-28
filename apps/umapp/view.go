@@ -26,7 +26,6 @@ const (
 
 func (a *app) root(cx *core.Scope) core.Node {
 	a.bindKeys(cx)
-	colors := ui.ColorsOf(cx)
 	style := ui.FillRest.Merge(core.Style{FontSize: 13, Overflow: core.Hidden})
 	if a.noTray {
 		style.PaddingEnv = core.EnvAll(core.EnvSafeArea)
@@ -34,9 +33,9 @@ func (a *app) root(cx *core.Scope) core.Node {
 	return core.View{Style: style,
 		StyleFunc: func() core.Style {
 			if seeThrough(cx) {
-				return core.Style{Color: colors.Text()}
+				return core.Style{Color: core.ColorText}
 			}
-			return core.Style{Background: colors.Surface(), Color: colors.Text()}
+			return core.Style{Background: core.ColorSurface, Color: core.ColorText}
 		},
 		Children: []core.Node{
 			a.region(a.pageKey, func(cx *core.Scope) core.Node {
@@ -111,7 +110,7 @@ func (a *app) detailKey() string {
 func (a *app) header(cx *core.Scope) core.Node {
 	tools := []core.Node{
 		a.rangeControl(cx),
-		ui.Spacer{},
+		core.Spacer(),
 		a.toolButton(cx, lucide.Plus, a.msgs().AddWebsite(), nil, a.startAdd, "add"),
 		a.refreshButton(cx),
 	}
@@ -123,16 +122,14 @@ func (a *app) header(cx *core.Scope) core.Node {
 		a.page = pageSettings
 		a.invalidate()
 	}, "settings"))
-	return bar(cx, tools...)
+	return bar(tools...)
 }
 
 // bar is the strip across the top of a page.
-func bar(cx *core.Scope, children ...core.Node) core.Node {
-	colors := ui.ColorsOf(cx)
+func bar(children ...core.Node) core.Node {
 	return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 4,
-		Padding: core.All(gutter), Borders: core.Edges{Bottom: 1}, FlexShrink: core.NoShrink},
-		StyleFunc: func() core.Style { return core.Style{BorderColor: colors.Line()} },
-		Children:  children}
+		Padding: core.All(gutter), Borders: core.Edges{Bottom: 1}, BorderColor: ui.ColorLine, FlexShrink: core.NoShrink},
+		Children: children}
 }
 
 // glassKey says the page is over the panel's glass layer.
@@ -141,11 +138,10 @@ var glassKey = core.NewKey("glass", false)
 // panelRoot is the panel: a layer of Liquid Glass, or a blur of what is behind it before macOS 26, under its pages.
 func (a *app) panelRoot(cx *core.Scope) core.Node {
 	glassKey.Provide(cx, true)
-	colors := ui.ColorsOf(cx)
 	glass := core.View{TestID: "glass",
 		Style: core.Style{Position: core.Absolute, Top: core.Pt(0), Left: core.Pt(0), Right: core.Pt(0), Bottom: core.Pt(0),
-			PointerEvents: core.PointerEventsNone, BackdropFilters: []core.Filter{core.Blur(24)}, GlassEffect: core.GlassRegular},
-		StyleFunc: func() core.Style { return core.Style{Background: ui.Alpha(colors.Surface(), 0.12)} }}
+			PointerEvents: core.PointerEventsNone, BackdropFilters: []core.Filter{core.Blur(24)}, GlassEffect: core.GlassRegular,
+			Background: ui.Alpha(core.ColorSurface, 0.12)}}
 	return core.View{Style: ui.FillRest, Children: []core.Node{glass, a.root(cx), a.region(func() string { return fmt.Sprint(a.asking != nil) }, a.panelAlert)}}
 }
 
@@ -214,9 +210,9 @@ func seeThrough(cx *core.Scope) bool { return glassKey.Use(cx) || desktop.ShowsM
 // would show as a glow on.
 func edgeColor(cx *core.Scope) func() core.Color {
 	if seeThrough(cx) {
-		return ui.Fixed(core.Transparent)
+		return constant(core.Transparent)
 	}
-	return ui.ColorsOf(cx).Surface
+	return constant(core.ColorSurface)
 }
 
 func (a *app) refreshButton(cx *core.Scope) core.Node {
@@ -269,22 +265,20 @@ func (a *app) listKey() string {
 
 func (a *app) listHeading(cx *core.Scope) core.Node {
 	tr := msgsOf(cx)
-	colors := ui.ColorsOf(cx)
-	metrics := column(1, ui.Text(tr.Visitors()+" / "+tr.Views(), 11, ui.Medium, colors.Faint))
+	metrics := column(1, styled(tr.Visitors()+" / "+tr.Views(), 11, ui.Medium, ui.ColorFaint))
 	metrics.Style = metrics.Style.Merge(core.Style{Width: core.Pt(countWidth), AlignItems: core.AlignEnd})
 	return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 2,
 		Padding: core.All(inset), FlexShrink: core.NoShrink},
 		Children: []core.Node{
-			ui.Text(tr.Websites(), 11, ui.Medium, colors.Faint),
+			styled(tr.Websites(), 11, ui.Medium, ui.ColorFaint),
 			a.orderMenu(cx),
-			ui.Spacer{},
+			core.Spacer(),
 			metrics,
 		}}
 }
 
 func (a *app) orderMenu(cx *core.Scope) core.Node {
 	tr := msgsOf(cx)
-	colors := ui.ColorsOf(cx)
 	label := tr.ByVisitors()
 	switch a.cfg.Sort {
 	case sortByViews:
@@ -295,8 +289,8 @@ func (a *app) orderMenu(cx *core.Scope) core.Node {
 	return ui.Menu{
 		Trigger: ui.Button{Text: label, Variant: ui.ButtonGhost, TestID: "order"},
 		Face: row(3,
-			muted(cx, label, 11),
-			ui.Icon(lucide.ChevronDown, 10, colors.Faint),
+			muted(label, 11),
+			glyph(lucide.ChevronDown, 10, ui.ColorFaint),
 		),
 		Label:  tr.Order(),
 		TestID: "order",
@@ -325,12 +319,11 @@ func (a *app) siteList(cx *core.Scope) core.Node {
 
 // siteRow is a website's row of the list, named testID; selected, when set, marks the one whose page is open.
 func (a *app) siteRow(cx *core.Scope, s *site, testID string, selected func() bool) base.Button {
-	colors := ui.ColorsOf(cx)
 	id := s.ID
 	name := s.Name
-	left := column(1, row(6, oneLine(ui.Text(name, 13, ui.Medium, colors.Text)), a.liveBadge(cx, s.active, false)))
+	left := column(1, row(6, oneLine(styled(name, 13, ui.Medium, core.ColorText)), a.liveBadge(cx, s.active, false)))
 	if s.Domain != "" {
-		left.Children = append(left.Children, caption(cx, s.Domain))
+		left.Children = append(left.Children, caption(s.Domain))
 	}
 	left.Style = left.Style.Merge(core.Style{FlexGrow: 1, FlexShrink: core.Shrink(1), MinWidth: core.Pt(0)})
 	var spark core.Node
@@ -338,9 +331,9 @@ func (a *app) siteRow(cx *core.Scope, s *site, testID string, selected func() bo
 	case !s.loaded:
 		spark = ui.SkeletonBlock{Width: core.Pt(56), Height: core.Pt(20)}
 	case s.err != nil && s.cur.Visitors == 0:
-		spark = ui.Icon(lucide.CircleAlert, 13, colors.Danger)
+		spark = glyph(lucide.CircleAlert, 13, core.ColorDanger)
 	default:
-		spark = a.sparkline(cx, s.visitors, 20, 56, false)
+		spark = a.sparkline(s.visitors, 20, 56, false)
 	}
 	right := column(1, a.siteCount(cx, s)...)
 	right.Style = right.Style.Merge(core.Style{Width: core.Pt(countWidth), AlignItems: core.AlignEnd, FlexShrink: core.NoShrink})
@@ -351,15 +344,11 @@ func (a *app) siteRow(cx *core.Scope, s *site, testID string, selected func() bo
 		Label: name, TestID: testID, Selected: selected,
 		OnPress: func(core.PressEvent) { a.openSite(id) },
 		Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 12,
-			Padding: core.All(inset), CornerRadius: 8, Width: core.Pct(100)},
-		StyleFunc: func() core.Style {
-			return core.Style{
-				Hover:        &core.Style{Background: colors.Hover()},
-				Active:       &core.Style{Background: colors.Pressed()},
-				Selected:     &core.Style{Background: ui.Alpha(colors.Text(), 0.1)},
-				FocusVisible: ui.FocusRing(cx, -2),
-			}
-		},
+			Padding: core.All(inset), CornerRadius: 8, Width: core.Pct(100),
+			Hover:        &core.Style{Background: core.ColorSurfaceHover},
+			Active:       &core.Style{Background: core.ColorSurfacePressed},
+			Selected:     &core.Style{Background: ui.Alpha(core.ColorText, 0.1)},
+			FocusVisible: ui.FocusRing(-2)},
 		Children: []core.Node{lead, spark, right},
 	}
 }
@@ -376,18 +365,17 @@ func (a *app) siteCount(cx *core.Scope, s *site) []core.Node {
 		cur, prev = s.cur.Pageviews, s.prev.Pageviews
 	}
 	return []core.Node{
-		a.counts(cx, s.cur, 13, 11),
+		a.counts(s.cur, 13, 11),
 		a.delta(cx, float64(cur), float64(prev), false),
 	}
 }
 
 // counts shows visitors and views as "visitors / views".
-func (a *app) counts(cx *core.Scope, st stats, size, viewsSize core.Points) core.Node {
-	colors := ui.ColorsOf(cx)
+func (a *app) counts(st stats, size, viewsSize core.Points) core.Node {
 	return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignBaseline},
 		Children: []core.Node{
-			ui.Tabular(ui.Text(count(float64(st.Visitors)), size, ui.Semibold, colors.Text)),
-			ui.Tabular(ui.Text(" / "+count(float64(st.Pageviews)), viewsSize, ui.Regular, colors.Muted)),
+			tabular(styled(count(float64(st.Visitors)), size, ui.Semibold, core.ColorText)),
+			tabular(styled(" / "+count(float64(st.Pageviews)), viewsSize, ui.Regular, core.ColorTextMuted)),
 		}}
 }
 
@@ -410,12 +398,11 @@ func (a *app) skeletonRow(cx *core.Scope) core.Node {
 
 func (a *app) summary(cx *core.Scope) core.Node {
 	tr := msgsOf(cx)
-	colors := ui.ColorsOf(cx)
 	cur, prev, visitors, active, loaded := a.totals()
 	var figure core.Node
 	if loaded && len(a.sites) > 0 {
 		figure = row(10,
-			a.counts(cx, cur, 30, 13),
+			a.counts(cur, 30, 13),
 			a.delta(cx, float64(cur.Visitors), float64(prev.Visitors), false),
 		)
 	} else {
@@ -423,9 +410,9 @@ func (a *app) summary(cx *core.Scope) core.Node {
 	}
 	return core.View{Style: core.Style{Padding: core.All(inset), Gap: 2, FlexShrink: core.NoShrink},
 		Children: []core.Node{
-			row(6, ui.Text(tr.Visitors()+" / "+tr.Views(), 12, ui.Medium, colors.Muted), ui.Spacer{}, a.liveBadge(cx, active, true)),
+			row(6, styled(tr.Visitors()+" / "+tr.Views(), 12, ui.Medium, core.ColorTextMuted), core.Spacer(), a.liveBadge(cx, active, true)),
 			figure,
-			a.sparkline(cx, visitors, 40, 0, true),
+			a.sparkline(visitors, 40, 0, true),
 		}}
 }
 
@@ -434,11 +421,10 @@ func (a *app) liveBadge(cx *core.Scope, n int, long bool) core.Node {
 		return core.Group(nil)
 	}
 	tr := msgsOf(cx)
-	colors := ui.ColorsOf(cx)
-	textColor := colors.Muted
+	textColor := core.ColorTextMuted
 	weight := ui.Regular
 	if n > 0 {
-		textColor = colors.Up
+		textColor = core.ColorSuccess
 		weight = ui.Medium
 	}
 	label := strconv.Itoa(n)
@@ -447,34 +433,33 @@ func (a *app) liveBadge(cx *core.Scope, n int, long bool) core.Node {
 	}
 	return core.View{Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter},
 		Label:    tr.LiveTooltip(n, a.unitWord(n, tr.Visitor(), tr.VisitorsUnit())),
-		Children: []core.Node{ui.Tabular(ui.Text(label, 11, weight, textColor))}}
+		Children: []core.Node{tabular(styled(label, 11, weight, textColor))}}
 }
 
 func (a *app) delta(cx *core.Scope, cur, prev float64, worse bool) core.Node {
 	tr := msgsOf(cx)
-	colors := ui.ColorsOf(cx)
 	f, ok := change(cur, prev)
 	switch {
 	case !ok && cur == 0:
-		return muted(cx, tr.Dash(), 11)
+		return muted(tr.Dash(), 11)
 	case !ok:
-		return muted(cx, tr.New(), 11)
+		return muted(tr.New(), 11)
 	case math.Abs(f) < 0.005:
-		return muted(cx, "0%", 11)
+		return muted("0%", 11)
 	}
 	good := f > 0 != worse
-	c := colors.Down
+	c := ui.ColorDown
 	icon := lucide.ArrowDown
 	if good {
-		c = colors.Up
+		c = core.ColorSuccess
 	}
 	if f > 0 {
 		icon = lucide.ArrowUp
 	}
-	return row(1, ui.Icon(icon, 10, c), ui.Tabular(ui.Text(percent(f), 11, ui.Medium, c)))
+	return row(1, glyph(icon, 10, c), tabular(styled(percent(f), 11, ui.Medium, c)))
 }
 
-func (a *app) sparkline(cx *core.Scope, values []float64, h, w float32, wide bool) core.Node {
+func (a *app) sparkline(values []float64, h, w float32, wide bool) core.Node {
 	style := core.Style{Height: core.Pt(core.Points(h)), FlexGrow: 1, MinWidth: core.Pt(0)}
 	if w > 0 {
 		style.Width, style.FlexGrow = core.Pt(core.Points(w)), 0
@@ -483,7 +468,6 @@ func (a *app) sparkline(cx *core.Scope, values []float64, h, w float32, wide boo
 		return core.View{Style: style}
 	}
 	vals := append([]float64(nil), values...)
-	colors := ui.ColorsOf(cx)
 	width := float32(1.5)
 	if wide {
 		width = 1.75
@@ -502,9 +486,9 @@ func (a *app) sparkline(cx *core.Scope, values []float64, h, w float32, wide boo
 			if empty {
 				hi = 1
 			}
-			accent := colors.Accent()
+			accent := core.ColorAccent
 			if empty {
-				accent = colors.Faint()
+				accent = ui.ColorFaint
 			}
 			n := len(vals)
 			w, ht := float32(size.Width), float32(size.Height)-2
@@ -535,7 +519,6 @@ func (a *app) sparkline(cx *core.Scope, values []float64, h, w float32, wide boo
 
 func (a *app) problem(cx *core.Scope, icon func() *core.SVG, title, detail string) core.Node {
 	tr := msgsOf(cx)
-	colors := ui.ColorsOf(cx)
 	actions := []core.Node{}
 	if a.listErr != nil {
 		actions = append(actions, ui.Button{Text: tr.TryAgain(), TestID: "retry", OnPress: a.refresh})
@@ -551,11 +534,11 @@ func (a *app) problem(cx *core.Scope, icon func() *core.SVG, title, detail strin
 		Padding: core.All(24)},
 		Children: []core.Node{
 			core.View{Style: core.Style{Width: core.Pt(48), Height: core.Pt(48), CornerRadius: 12, AlignItems: core.AlignCenter,
-				JustifyContent: core.JustifyCenter, Margin: core.Edges{Bottom: 6}},
-				StyleFunc: ui.Filled(colors.Inset), Children: []core.Node{ui.Icon(icon, 24, colors.Muted)}},
-			ui.Text(title, 14, ui.Semibold, colors.Text),
-			core.Text{Content: detail, Style: core.Style{FontSize: 12, TextAlign: core.TextAlignCenter, LineHeight: 16},
-				StyleFunc: ui.Colored(colors.Muted)},
+				JustifyContent: core.JustifyCenter, Margin: core.Edges{Bottom: 6}, Background: ui.ColorInset},
+				Children: []core.Node{glyph(icon, 24, core.ColorTextMuted)}},
+			styled(title, 14, ui.Semibold, core.ColorText),
+			core.Text{Content: detail, Style: core.Style{FontSize: 12, TextAlign: core.TextAlignCenter, LineHeight: 16,
+				Color: core.ColorTextMuted}},
 			core.View{Style: core.Style{Margin: core.Edges{Top: 8}}, Children: []core.Node{row(8, actions...)}},
 		}}
 }

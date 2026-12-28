@@ -290,15 +290,13 @@ func (a *app) siteStatus(cx *core.Scope) core.Node {
 // codeSection shows website id's tracking code, to copy.
 func (a *app) codeSection(cx *core.Scope, id string) core.Node {
 	tr := msgsOf(cx)
-	colors := ui.ColorsOf(cx)
 	if a.managed.AutoTrack {
 		return ui.FormSection{Title: tr.TrackingCode(), Footer: tr.AutoTrackedHint(), Children: []core.Node{
 			ui.FormRow{Icon: lucide.CircleCheck, Title: tr.AutoTracked(), TestID: "auto-tracked"},
 		}}
 	}
 	code := core.Text{Content: trackingCode(a.cfg.Endpoint, id), Selectable: core.SelectableOn, TestID: "tracking-code",
-		Style:     core.Style{FontFamily: ui.Mono, FontSize: 11, LineHeight: 16, Padding: core.All(inset)},
-		StyleFunc: ui.Colored(colors.Text)}
+		Style: core.Style{FontFamily: ui.Mono, FontSize: 11, LineHeight: 16, Padding: core.All(inset), Color: core.ColorText}}
 	return ui.FormSection{Title: tr.TrackingCode(), Footer: tr.TrackingCodeHint(), Children: []core.Node{code, a.copyRow(cx, id)}}
 }
 
